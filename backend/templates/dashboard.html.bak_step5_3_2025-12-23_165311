@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>AlphaEdge — Dashboard</title>
+
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+
+<body>
+  <!-- Navbar -->
+  <nav class="navbar navbar-dark bg-dark">
+    <div class="container" style="max-width: 1200px;">
+      <a class="navbar-brand" href="/dashboard">AlphaEdge</a>
+
+      <div class="d-flex gap-2 align-items-center">
+        <div class="input-group input-group-sm" style="width: 360px;">
+          <span class="input-group-text">Ticker</span>
+          <input
+            type="text"
+            class="form-control"
+            id="ticker-input"
+            placeholder="e.g., MSFT"
+            autocomplete="off"
+          >
+          <button class="btn btn-primary" id="ticker-search-btn">Search</button>
+        </div>
+
+        <a class="btn btn-outline-light btn-sm disabled" id="download-report-btn" href="#" role="button">
+          Download report
+        </a>
+
+        <a class="btn btn-outline-light btn-sm" href="/logout">Logout</a>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Main -->
+  <div class="container" style="max-width: 1200px; margin-top: 1rem; margin-bottom: 140px;">
+    <div class="muted-hint mb-3">
+      Enter a ticker to populate the tiles. Each tile loads independently.
+    </div>
+
+    <div class="dashboard-grid default-layout" id="dashboardGrid">
+
+      <!-- 1. Company Report -->
+      <div class="dashboard-tile" id="tile-company_report">
+        <div class="card d-flex flex-column">
+          <div class="card-header">Company Report</div>
+          <div class="card-body">
+            <div class="state-default">
+              <div class="placeholder-metric">—</div>
+              <div class="placeholder-text">Snapshot of business + key context.</div>
+            </div>
+            <div class="state-collapsed">
+              <div class="tiny-data">—</div>
+            </div>
+            <div class="state-enlarged">
+              <div class="tile-content" id="tile-company_report-full"></div>
+            </div>
+          </div>
+          <div class="card-footer bg-white border-0"></div>
+        </div>
+      </div>
+
+      <!-- 2. Financial Analysis -->
+      <div class="dashboard-tile" id="tile-financial_analysis">
+        <div class="card d-flex flex-column">
+          <div class="card-header">Financial Analysis</div>
+          <div class="card-body">
+            <div class="state-default">
+              <div class="placeholder-metric">—</div>
+              <div class="placeholder-text">DCF + key ratios at a glance.</div>
+            </div>
+            <div class="state-collapsed">
+              <div class="tiny-data">—</div>
+            </div>
+            <div class="state-enlarged">
+              <div class="tile-content" id="tile-financial_analysis-full"></div>
+            </div>
+          </div>
+          <div class="card-footer bg-white border-0"></div>
+        </div>
+      </div>
+
+      <!-- 3. Sentiment Analysis -->
+      <div class="dashboard-tile" id="tile-sentiment_analysis">
+        <div class="card d-flex flex-column">
+          <div class="card-header">Sentiment Analysis</div>
+          <div class="card-body">
+            <div class="state-default">
+              <div class="placeholder-metric">—</div>
+              <div class="placeholder-text">Mood check from trusted sources.</div>
+            </div>
+            <div class="state-collapsed">
+              <div class="tiny-data">—</div>
+            </div>
+            <div class="state-enlarged">
+              <div class="tile-content" id="tile-sentiment_analysis-full"></div>
+            </div>
+          </div>
+          <div class="card-footer bg-white border-0"></div>
+        </div>
+      </div>
+
+      <!-- 4. Data Visualizations -->
+      <div class="dashboard-tile" id="tile-data_visualizations">
+        <div class="card d-flex flex-column">
+          <div class="card-header">Data Visualizations</div>
+          <div class="card-body">
+            <div class="state-default">
+              <div class="placeholder-metric">—</div>
+              <div class="placeholder-text">Trends + charts.</div>
+            </div>
+            <div class="state-collapsed">
+              <div class="tiny-data">—</div>
+            </div>
+            <div class="state-enlarged">
+              <div class="tile-content" id="tile-data_visualizations-full"></div>
+            </div>
+          </div>
+          <div class="card-footer bg-white border-0"></div>
+        </div>
+      </div>
+
+      <!-- 5. Final Recommendation -->
+      <div class="dashboard-tile" id="tile-final_recommendation">
+        <div class="card d-flex flex-column">
+          <div class="card-header">Final Recommendation</div>
+          <div class="card-body">
+            <div class="state-default">
+              <div class="placeholder-metric">—</div>
+              <div class="placeholder-text">Weighted score + buy/hold/sell.</div>
+              <div class="score-gauge mt-2">
+                <div class="score-gauge-fill" id="final-score-gauge-fill" style="width: 0%;"></div>
+              </div>
+            </div>
+            <div class="state-collapsed">
+              <div class="tiny-data" id="final-collapsed-rec">—</div>
+            </div>
+            <div class="state-enlarged">
+              <div class="tile-content" id="tile-final_recommendation-full"></div>
+            </div>
+          </div>
+          <div class="card-footer bg-white border-0"></div>
+        </div>
+      </div>
+
+      <!-- 6. Chatbot -->
+      <div class="dashboard-tile" id="tile-chatbot">
+        <div class="card d-flex flex-column">
+          <div class="card-header">Chatbot</div>
+          <div class="card-body">
+            <div class="state-default">
+              <div class="placeholder-metric">Ask AI →</div>
+              <div class="placeholder-text">Q&A across filings, valuation, scenarios.</div>
+            </div>
+            <div class="state-collapsed">
+              <div class="tiny-data">💬</div>
+            </div>
+            <div class="state-enlarged">
+              <div class="tile-content">
+                <div class="mb-2 text-muted small">
+                  Prototype: UI stub. Chat routing + retrieval will be wired in later.
+                </div>
+                <div class="input-group input-group-sm mb-2">
+                  <input class="form-control" id="chat-input" placeholder="Ask a question...">
+                  <button class="btn btn-primary" id="chat-send-btn">Send</button>
+                </div>
+                <div class="border rounded p-2" id="chat-output" style="min-height: 120px;"></div>
+              </div>
+            </div>
+          </div>
+          <div class="card-footer bg-white border-0"></div>
+        </div>
+      </div>
+
+      <!-- 7. Scenario Analysis -->
+      <div class="dashboard-tile" id="tile-scenario_analysis">
+        <div class="card d-flex flex-column">
+          <div class="card-header">Scenario Analysis</div>
+          <div class="card-body">
+            <div class="state-default">
+              <div class="placeholder-metric">—</div>
+              <div class="placeholder-text">What-if valuation under assumptions.</div>
+            </div>
+            <div class="state-collapsed">
+              <div class="tiny-data">—</div>
+            </div>
+            <div class="state-enlarged">
+              <div class="tile-content" id="tile-scenario_analysis-full"></div>
+            </div>
+          </div>
+          <div class="card-footer bg-white border-0"></div>
+        </div>
+      </div>
+
+      <!-- 8. General Company Info -->
+      <div class="dashboard-tile" id="tile-company_info">
+        <div class="card d-flex flex-column">
+          <div class="card-header">General Company Info</div>
+          <div class="card-body">
+            <div class="state-default">
+              <div class="placeholder-metric">—</div>
+              <div class="placeholder-text">Sector, execs, shares, WACC.</div>
+            </div>
+            <div class="state-collapsed">
+              <div class="tiny-data">—</div>
+            </div>
+            <div class="state-enlarged">
+              <div class="tile-content" id="tile-company_info-full"></div>
+            </div>
+          </div>
+          <div class="card-footer bg-white border-0"></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- News ticker (optional) -->
+  <div class="news-ticker hidden" id="news-ticker">
+    <div class="news-label">Headlines</div>
+    <div class="news-marquee">
+      <div class="news-marquee-content" id="news-marquee-content">
+        <!-- Filled by JS -->
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="/static/js/dashboard.js"></script>
+</body>
+</html>

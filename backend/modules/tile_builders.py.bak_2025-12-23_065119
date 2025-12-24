@@ -1,0 +1,75 @@
+from __future__ import annotations
+
+from typing import Any, Dict, List, Optional, Tuple
+
+from modules.connectors.sec import lookup_cik_and_title, fetch_submissions
+from modules.connectors.stooq import fetch_price_snapshot
+from modules.connectors.google_news_rss import fetch_google_news_headlines
+
+
+def build_company_info_tile(
+    ticker: str,
+    sec_user_agent: str,
+    market_user_agent: str = "AlphaEdgeV2",
+) -> Tuple[str, Dict[str, Any], List[Dict[str, Any]], List[Dict[str, Any]], Optional[str]]:
+    sources: List[Dict[str, Any]] = []
+    errors: List[Dict[str, Any]] = []
+
+    cik10, title, sec_sources, sec_errors = lookup_cik_and_title(ticker, user_agent=sec_user_agent)
+    sources.extend(sec_sources)
+    errors.extend(sec_errors)
+
+    exchanges: List[str] = []
+    sic: Optional[str] = None
+    sic_description: Optional[str] = None
+    fiscal_year_end: Optional[str] = None
+    state_of_incorporation: Optional[str] = None
+
+    if cik10:
+        sub, sub_sources, sub_errors = fetch_submissions(cik10, user_agent=sec_user_agent)
+        sources.extend(sub_sources)
+        errors.extend(sub_errors)
+        if isinstance(sub, dict):
+            exchanges = sub.get("exchanges") or []
+            sic = sub.get("sic")
+            sic_description = sub.get("sicDescription")
+            fiscal_year_end = sub.get("fiscalYearEnd")
+            state_of_incorporation = sub.get("stateOfIncorporation")
+
+    symbol = f"{ticker.lower()}.us"
+    price, price_sources, price_errors = fetch_price_snapshot(symbol=symbol, user_agent=market_user_agent)
+    sources.extend(price_sources)
+    errors.extend(price_errors)
+
+    tile: Dict[str, Any] = {
+        "overview": {
+            "ticker": ticker,
+            "name": title,
+            "cik": cik10,
+            "exchanges": exchanges,
+            "sic": sic,
+            "sic_description": sic_description,
+            "fiscal_year_end": fiscal_year_end,
+            "state_of_incorporation": state_of_incorporation,
+        },
+        "price": price,
+    }
+
+    has_any_value = bool(title) or bool(price)
+    status = "ready" if has_any_value else "failed"
+    company_name_for_news = title or None
+
+    return status, tile, sources, errors, company_name_for_news
+
+
+def build_news_headlines(
+    ticker: str,
+    company_name: Optional[str] = None,
+    limit: int = 12,
+    user_agent: str = "AlphaEdgeV2",
+):
+    if company_name:
+        q = f"{company_name} ({ticker}) stock"
+    else:
+        q = f"{ticker} stock"
+    return fetch_google_news_headlines(query=q, limit=limit, user_agent=user_agent)

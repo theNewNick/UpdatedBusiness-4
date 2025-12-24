@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>AlphaEdge Assistant</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    body { font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif; margin: 24px; }
+    .wrap { max-width: 960px; margin: 0 auto; }
+    .muted { color: #666; font-size: 0.95rem; }
+    .row { display: flex; gap: 16px; flex-wrap: wrap; }
+    .col { flex: 1 1 420px; }
+    #log { border: 1px solid #ddd; border-radius: 10px; padding: 12px; min-height: 240px; background: #fafafa; overflow: auto; }
+    .msg { padding: 10px 12px; border-radius: 10px; margin: 8px 0; white-space: pre-wrap; }
+    .user { background: #e8f0fe; align-self: flex-end; }
+    .bot { background: #fff; border: 1px solid #eee; }
+    textarea { width: 100%; min-height: 70px; padding: 10px; border-radius: 10px; border: 1px solid #ddd; }
+    button { padding: 10px 14px; border-radius: 10px; border: 1px solid #ddd; background: #111; color: #fff; cursor: pointer; }
+    button:disabled { opacity: 0.6; cursor: not-allowed; }
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .chip { padding: 8px 10px; border-radius: 999px; border: 1px solid #ddd; background: #fff; cursor: pointer; font-size: 0.9rem; }
+    .chip:hover { background: #f3f3f3; }
+    .meta { margin-top: 12px; font-size: 0.9rem; color: #444; }
+    code { background: #f2f2f2; padding: 2px 6px; border-radius: 6px; }
+  </style>
+</head>
+<body>
+<!-- AlphaEdge Step 5.5: Actions + Sources (fail-soft) -->
+<div style="margin: 12px 0 18px 0; display:flex; gap:10px; flex-wrap:wrap;">
+  <a id="aeDownloadPdf"
+     href="#"
+     style="display:inline-block;padding:10px 14px;border-radius:10px;border:1px solid #ddd;background:#111;color:#fff;text-decoration:none;">
+    Download PDF
+  </a>
+</div>
+
+<details id="aeSourcesBox" style="margin: 12px 0 18px 0;">
+  <summary style="cursor:pointer;">Data freshness &amp; sources</summary>
+  <div id="aeSourcesContent"
+       style="margin-top:10px; white-space: pre-wrap; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace; font-size: 12px; line-height: 1.35;">
+    (Open to load)
+  </div>
+</details>
+
+<script>
+(function () {
+  function getAnalysisId() {
+    // 1) If server provided it:
+    try {
+      var jinjaId = "{{ analysis_id|default('') }}";
+      if (jinjaId && typeof jinjaId === "string") {
+        var trimmed = jinjaId.trim();
+        if (trimmed) return trimmed;
+      }
+    } catch (e) {}
+
+    // 2) If the page stores it in a data- attribute:
+    var el = document.querySelector("[data-analysis-id]");
+    if (el && el.dataset && el.dataset.analysisId) return el.dataset.analysisId;
+
+    // 3) Derive from URL path: /assistant/<id>, /analysis/<id>, etc.
+    var parts = window.location.pathname.split("/").filter(Boolean);
+    if (parts.length) {
+      var last = parts[parts.length - 1];
+      // your analysis_id is a hex string (32 chars), so this is a good heuristic
+      if (last && last.length >= 16) return last;
+    }
+    return "";
+  }
+
+  var analysisId = getAnalysisId();
+
+  // Wire PDF link
+  var a = document.getElementById("aeDownloadPdf");
+  if (a && analysisId) {
+    a.href = "/api/analysis/" + analysisId + "/pdf";
+  } else if (a) {
+    a.style.display = "none";
+  }
+
+  // Lazy-load sources on expand
+  var box = document.getElementById("aeSourcesBox");
+  var out = document.getElementById("aeSourcesContent");
+  if (!box || !out) return;
+
+  var loaded = false;
+  async function loadSources() {
+    if (loaded) return;
+    loaded = true;
+
+    if (!analysisId) {
+      out.textContent = "(analysis_id not found on page)";
+      return;
+    }
+
+    try {
+      var res = await fetch("/api/analysis/" + analysisId + "/tile/company_info", { credentials: "same-origin" });
+      if (!res.ok) {
+        out.textContent = "Failed to fetch company_info: HTTP " + res.status;
+        return;
+      }
+      var j = await res.json();
+      var meta = j.meta || {};
+      var sources = j.sources || [];
+
+      var text = "";
+      if (meta.generated_at_utc) text += "generated_at_utc: " + meta.generated_at_utc + "\n";
+      if (meta.ticker) text += "ticker: " + meta.ticker + "\n";
+      text += "\n";
+      text += "sources (" + sources.length + "):\n";
+
+      for (var i = 0; i < sources.length; i++) {
+        var s = sources[i] || {};
+        text += "- [" + (s.provider || "") + "] " + (s.type || "") + (s.as_of_utc ? ("  as_of=" + s.as_of_utc) : "") + "\n";
+        if (s.url) text += "  " + s.url + "\n";
+      }
+      out.textContent = text || "(no sources)";
+    } catch (e) {
+      out.textContent = "Error loading sources: " + e;
+    }
+  }
+
+  box.addEventListener("toggle", function () {
+    if (box.open) loadSources();
+  });
+})();
+</script>
+<!-- /AlphaEdge Step 5.5 -->
+
+  <div class="wrap">
+    <h1>AlphaEdge Assistant</h1>
+    <p class="muted">Analysis ID: <code id="aid"></code></p>
+
+    <div class="row">
+      <div class="col">
+        <div id="log"></div>
+
+        <div style="margin-top: 12px;">
+          <textarea id="msg" placeholder="Ask something like: What is the recommendation and why?"></textarea>
+          <div style="display:flex; gap:10px; align-items:center; margin-top:10px;">
+            <button id="send">Send</button>
+            <span id="status" class="muted"></span>
+          </div>
+          <div id="chips" class="chips"></div>
+        </div>
+      </div>
+
+      <div class="col">
+        <h3>Tips</h3>
+        <ul class="muted">
+          <li>Try: <code>Show recent headlines</code></li>
+          <li>Try: <code>What are the latest SEC filings?</code></li>
+          <li>Try: <code>What is the headline sentiment summary?</code></li>
+        </ul>
+
+        <div class="meta" id="lastMeta"></div>
+      </div>
+    </div>
+  </div>
+
+<script>
+  const analysisId = "{{ analysis_id }}";
+  document.getElementById("aid").textContent = analysisId;
+
+  const log = document.getElementById("log");
+  const msg = document.getElementById("msg");
+  const sendBtn = document.getElementById("send");
+  const statusEl = document.getElementById("status");
+  const chips = document.getElementById("chips");
+  const lastMeta = document.getElementById("lastMeta");
+
+  function addMsg(role, text) {
+    const div = document.createElement("div");
+    div.className = "msg " + (role === "user" ? "user" : "bot");
+    div.textContent = text || "";
+    log.appendChild(div);
+    log.scrollTop = log.scrollHeight;
+  }
+
+  function setStatus(t) { statusEl.textContent = t || ""; }
+
+  function setChips(list) {
+    chips.innerHTML = "";
+    (list || []).slice(0, 6).forEach(q => {
+      const b = document.createElement("button");
+      b.className = "chip";
+      b.type = "button";
+      b.textContent = q;
+      b.onclick = () => {
+        msg.value = q;
+        doSend();
+      };
+      chips.appendChild(b);
+    });
+  }
+
+  async function doSend() {
+    const text = (msg.value || "").trim();
+    if (!text) return;
+
+    addMsg("user", text);
+    msg.value = "";
+    sendBtn.disabled = true;
+    setStatus("Thinking...");
+
+    try {
+      const r = await fetch(`/api/analysis/${analysisId}/chat`, {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ message: text })
+      });
+
+      const data = await r.json();
+      if (!r.ok) {
+        addMsg("bot", "Error: " + (data?.error || data?.message || r.status));
+      } else {
+        const answer = data?.reply?.answer_markdown || "(no answer)";
+        addMsg("bot", answer);
+
+        setChips(data?.reply?.suggested_questions || []);
+
+        const intent = data?.reply?.intent || "";
+        const gen = data?.reply?.generated_at_utc || "";
+        lastMeta.textContent = intent ? `Last intent: ${intent} · ${gen}` : "";
+      }
+    } catch (e) {
+      addMsg("bot", "Request failed: " + e);
+    } finally {
+      sendBtn.disabled = false;
+      setStatus("");
+    }
+  }
+
+  sendBtn.onclick = doSend;
+  msg.addEventListener("keydown", (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key === "Enter") doSend();
+  });
+
+  // initial welcome
+  addMsg("bot", "Hi — ask me about filings, headlines, sentiment, price, or the final recommendation.");
+  setChips([
+    "What is the recommendation and why?",
+    "Show recent headlines.",
+    "What is the latest price snapshot?",
+    "What are the latest SEC filings?",
+    "What is the headline sentiment summary?"
+  ]);
+</script>
+</body>
+</html>

@@ -1,0 +1,200 @@
+Dec 23 15:24:58 ip-172-31-37-226.us-east-2.compute.internal gunicorn[61176]:   File "<frozen importlib._bootstrap>", line 228, in _call_with_frames_removed
+Dec 23 15:24:58 ip-172-31-37-226.us-east-2.compute.internal gunicorn[61176]:   File "/home/ec2-user/alphaedge_v2/alphaedge_v2/backend/wsgi.py", line 1, in <module>
+Dec 23 15:24:58 ip-172-31-37-226.us-east-2.compute.internal gunicorn[61176]:     from app import create_app
+Dec 23 15:24:58 ip-172-31-37-226.us-east-2.compute.internal gunicorn[61176]:   File "/home/ec2-user/alphaedge_v2/alphaedge_v2/backend/app.py", line 18, in <module>
+Dec 23 15:24:58 ip-172-31-37-226.us-east-2.compute.internal gunicorn[61176]:     from modules.tile_builders import build_company_info_tile, build_news_headlines, build_company_report_tile, build_data_visualizations_tile, build_financial_analysis_tile, build_scenario_analysis_tile, build_sentiment_analysis_tile
+Dec 23 15:24:58 ip-172-31-37-226.us-east-2.compute.internal gunicorn[61176]:   File "/home/ec2-user/alphaedge_v2/alphaedge_v2/backend/modules/tile_builders.py", line 784
+Dec 23 15:24:58 ip-172-31-37-226.us-east-2.compute.internal gunicorn[61176]:     \"\"\"Deterministic sentiment from news headlines (+ optional filing descriptions).
+Dec 23 15:24:58 ip-172-31-37-226.us-east-2.compute.internal gunicorn[61176]:      ^
+Dec 23 15:24:58 ip-172-31-37-226.us-east-2.compute.internal gunicorn[61176]: SyntaxError: unexpected character after line continuation character
+Dec 23 15:24:58 ip-172-31-37-226.us-east-2.compute.internal gunicorn[61176]: [2025-12-23 15:24:58 +0000] [61176] [INFO] Worker exiting (pid: 61176)
+Dec 23 15:24:58 ip-172-31-37-226.us-east-2.compute.internal gunicorn[61177]: [2025-12-23 15:24:58 +0000] [61177] [ERROR] Exception in worker process
+Dec 23 15:24:58 ip-172-31-37-226.us-east-2.compute.internal gunicorn[61177]: Traceback (most recent call last):
+Dec 23 15:24:58 ip-172-31-37-226.us-east-2.compute.internal gunicorn[61177]:   File "/home/ec2-user/alphaedge_v2/alphaedge_v2/backend/.venv/lib64/python3.9/site-packages/gunicorn/arbiter.py", line 608, in spawn_worker
+Dec 23 15:24:58 ip-172-31-37-226.us-east-2.compute.internal gunicorn[61177]:     worker.init_process()
+Dec 23 15:24:58 ip-172-31-37-226.us-east-2.compute.internal gunicorn[61177]:   File "/home/ec2-user/alphaedge_v2/alphaedge_v2/backend/.venv/lib64/python3.9/site-packages/gunicorn/workers/base.py", line 135, in init_process
+Dec 23 15:24:58 ip-172-31-37-226.us-east-2.compute.internal gunicorn[61177]:     self.load_wsgi()
+Dec 23 15:24:58 ip-172-31-37-226.us-east-2.compute.internal gunicorn[61177]:   File "/home/ec2-user/alphaedge_v2/alphaedge_v2/backend/.venv/lib64/python3.9/site-packages/gunicorn/workers/base.py", line 147, in load_wsgi
+Dec 23 15:24:58 ip-172-31-37-226.us-east-2.compute.internal gunicorn[61177]:     self.wsgi = self.app.wsgi()
+Dec 23 15:24:58 ip-172-31-37-226.us-east-2.compute.internal gunicorn[61177]:   File "/home/ec2-user/alphaedge_v2/alphaedge_v2/backend/.venv/lib64/python3.9/site-packages/gunicorn/app/base.py", line 66, in wsgi
+Dec 23 15:24:58 ip-172-31-37-226.us-east-2.compute.internal gunicorn[61177]:     self.callable = self.load()
+Dec 23 15:24:58 ip-172-31-37-226.us-east-2.compute.internal gunicorn[61177]:   File "/home/ec2-user/alphaedge_v2/alphaedge_v2/backend/.venv/lib64/python3.9/site-packages/gunicorn/app/wsgiapp.py", line 57, in load
+Dec 23 15:24:58 ip-172-31-37-226.us-east-2.compute.internal gunicorn[61177]:     return self.load_wsgiapp()
+Dec 23 15:24:58 ip-172-31-37-226.us-east-2.compute.internal gunicorn[61177]:   File "/home/ec2-user/alphaedge_v2/alphaedge_v2/backend/.venv/lib64/python3.9/site-packages/gunicorn/app/wsgiapp.py", line 47, in load_wsgiapp
+Dec 23 15:24:58 ip-172-31-37-226.us-east-2.compute.internal gunicorn[61177]:     return util.import_app(self.app_uri)
+Dec 23 15:24:58 ip-172-31-37-226.us-east-2.compute.internal gunicorn[61177]:   File "/home/ec2-user/alphaedge_v2/alphaedge_v2/backend/.venv/lib64/python3.9/site-packages/gunicorn/util.py", line 370, in import_app
+Dec 23 15:24:58 ip-172-31-37-226.us-east-2.compute.internal gunicorn[61177]:     mod = importlib.import_module(module)
+Dec 23 15:24:58 ip-172-31-37-226.us-east-2.compute.internal gunicorn[61177]:   File "/usr/lib64/python3.9/importlib/__init__.py", line 127, in import_module
+Dec 23 15:24:58 ip-172-31-37-226.us-east-2.compute.internal gunicorn[61177]:     return _bootstrap._gcd_import(name[level:], package, level)
+Dec 23 15:24:58 ip-172-31-37-226.us-east-2.compute.internal gunicorn[61177]:   File "<frozen importlib._bootstrap>", line 1030, in _gcd_import
+Dec 23 15:24:58 ip-172-31-37-226.us-east-2.compute.internal gunicorn[61177]:   File "<frozen importlib._bootstrap>", line 1007, in _find_and_load
+Dec 23 15:24:58 ip-172-31-37-226.us-east-2.compute.internal gunicorn[61177]:   File "<frozen importlib._bootstrap>", line 986, in _find_and_load_unlocked
+Dec 23 15:24:58 ip-172-31-37-226.us-east-2.compute.internal gunicorn[61177]:   File "<frozen importlib._bootstrap>", line 680, in _load_unlocked
+Dec 23 15:24:58 ip-172-31-37-226.us-east-2.compute.internal gunicorn[61177]:   File "<frozen importlib._bootstrap_external>", line 850, in exec_module
+Dec 23 15:24:58 ip-172-31-37-226.us-east-2.compute.internal gunicorn[61177]:   File "<frozen importlib._bootstrap>", line 228, in _call_with_frames_removed
+Dec 23 15:24:58 ip-172-31-37-226.us-east-2.compute.internal gunicorn[61177]:   File "/home/ec2-user/alphaedge_v2/alphaedge_v2/backend/wsgi.py", line 1, in <module>
+Dec 23 15:24:58 ip-172-31-37-226.us-east-2.compute.internal gunicorn[61177]:     from app import create_app
+Dec 23 15:24:58 ip-172-31-37-226.us-east-2.compute.internal gunicorn[61177]:   File "/home/ec2-user/alphaedge_v2/alphaedge_v2/backend/app.py", line 18, in <module>
+Dec 23 15:24:58 ip-172-31-37-226.us-east-2.compute.internal gunicorn[61177]:     from modules.tile_builders import build_company_info_tile, build_news_headlines, build_company_report_tile, build_data_visualizations_tile, build_financial_analysis_tile, build_scenario_analysis_tile, build_sentiment_analysis_tile
+Dec 23 15:24:58 ip-172-31-37-226.us-east-2.compute.internal gunicorn[61177]:   File "/home/ec2-user/alphaedge_v2/alphaedge_v2/backend/modules/tile_builders.py", line 784
+Dec 23 15:24:58 ip-172-31-37-226.us-east-2.compute.internal gunicorn[61177]:     \"\"\"Deterministic sentiment from news headlines (+ optional filing descriptions).
+Dec 23 15:24:58 ip-172-31-37-226.us-east-2.compute.internal gunicorn[61177]:      ^
+Dec 23 15:24:58 ip-172-31-37-226.us-east-2.compute.internal gunicorn[61177]: SyntaxError: unexpected character after line continuation character
+Dec 23 15:24:58 ip-172-31-37-226.us-east-2.compute.internal gunicorn[61177]: [2025-12-23 15:24:58 +0000] [61177] [INFO] Worker exiting (pid: 61177)
+Dec 23 15:24:58 ip-172-31-37-226.us-east-2.compute.internal gunicorn[61175]: [2025-12-23 15:24:58 +0000] [61175] [ERROR] Worker (pid:61176) exited with code 3
+Dec 23 15:24:58 ip-172-31-37-226.us-east-2.compute.internal gunicorn[61175]: [2025-12-23 15:24:58 +0000] [61175] [ERROR] Worker (pid:61177) was sent SIGTERM!
+Dec 23 15:24:58 ip-172-31-37-226.us-east-2.compute.internal gunicorn[61175]: [2025-12-23 15:24:58 +0000] [61175] [ERROR] Shutting down: Master
+Dec 23 15:24:58 ip-172-31-37-226.us-east-2.compute.internal gunicorn[61175]: [2025-12-23 15:24:58 +0000] [61175] [ERROR] Reason: Worker failed to boot.
+Dec 23 15:24:58 ip-172-31-37-226.us-east-2.compute.internal systemd[1]: alphaedge.service: Main process exited, code=exited, status=3/NOTIMPLEMENTED
+Dec 23 15:24:58 ip-172-31-37-226.us-east-2.compute.internal systemd[1]: alphaedge.service: Failed with result 'exit-code'.
+Dec 23 15:24:58 ip-172-31-37-226.us-east-2.compute.internal systemd[1]: alphaedge.service: Consumed 1.587s CPU time.
+Dec 23 15:25:01 ip-172-31-37-226.us-east-2.compute.internal systemd[1]: alphaedge.service: Scheduled restart job, restart counter is at 163.
+Dec 23 15:25:01 ip-172-31-37-226.us-east-2.compute.internal systemd[1]: Stopped alphaedge.service - AlphaEdge V2 (Gunicorn).
+Dec 23 15:25:01 ip-172-31-37-226.us-east-2.compute.internal systemd[1]: alphaedge.service: Consumed 1.587s CPU time.
+Dec 23 15:25:01 ip-172-31-37-226.us-east-2.compute.internal systemd[1]: Started alphaedge.service - AlphaEdge V2 (Gunicorn).
+Dec 23 15:25:02 ip-172-31-37-226.us-east-2.compute.internal gunicorn[61181]: [2025-12-23 15:25:02 +0000] [61181] [INFO] Starting gunicorn 23.0.0
+Dec 23 15:25:02 ip-172-31-37-226.us-east-2.compute.internal gunicorn[61181]: [2025-12-23 15:25:02 +0000] [61181] [INFO] Listening at: http://127.0.0.1:8000 (61181)
+Dec 23 15:25:02 ip-172-31-37-226.us-east-2.compute.internal gunicorn[61181]: [2025-12-23 15:25:02 +0000] [61181] [INFO] Using worker: sync
+Dec 23 15:25:02 ip-172-31-37-226.us-east-2.compute.internal gunicorn[61182]: [2025-12-23 15:25:02 +0000] [61182] [INFO] Booting worker with pid: 61182
+Dec 23 15:25:02 ip-172-31-37-226.us-east-2.compute.internal gunicorn[61183]: [2025-12-23 15:25:02 +0000] [61183] [INFO] Booting worker with pid: 61183
+Dec 23 15:25:16 ip-172-31-37-226.us-east-2.compute.internal gunicorn[61181]: [2025-12-23 15:25:16 +0000] [61181] [INFO] Handling signal: term
+Dec 23 15:25:16 ip-172-31-37-226.us-east-2.compute.internal gunicorn[61183]: [2025-12-23 15:25:16 +0000] [61183] [INFO] Worker exiting (pid: 61183)
+Dec 23 15:25:16 ip-172-31-37-226.us-east-2.compute.internal gunicorn[61182]: [2025-12-23 15:25:16 +0000] [61182] [INFO] Worker exiting (pid: 61182)
+Dec 23 15:25:16 ip-172-31-37-226.us-east-2.compute.internal systemd[1]: Stopping alphaedge.service - AlphaEdge V2 (Gunicorn)...
+Dec 23 15:25:16 ip-172-31-37-226.us-east-2.compute.internal gunicorn[61181]: [2025-12-23 15:25:16 +0000] [61181] [ERROR] Worker (pid:61183) was sent SIGTERM!
+Dec 23 15:25:16 ip-172-31-37-226.us-east-2.compute.internal gunicorn[61181]: [2025-12-23 15:25:16 +0000] [61181] [ERROR] Worker (pid:61182) was sent SIGTERM!
+Dec 23 15:25:16 ip-172-31-37-226.us-east-2.compute.internal gunicorn[61181]: [2025-12-23 15:25:16 +0000] [61181] [INFO] Shutting down: Master
+Dec 23 15:25:16 ip-172-31-37-226.us-east-2.compute.internal systemd[1]: alphaedge.service: Deactivated successfully.
+Dec 23 15:25:16 ip-172-31-37-226.us-east-2.compute.internal systemd[1]: Stopped alphaedge.service - AlphaEdge V2 (Gunicorn).
+Dec 23 15:25:16 ip-172-31-37-226.us-east-2.compute.internal systemd[1]: alphaedge.service: Consumed 1.613s CPU time.
+Dec 23 15:25:16 ip-172-31-37-226.us-east-2.compute.internal systemd[1]: Started alphaedge.service - AlphaEdge V2 (Gunicorn).
+Dec 23 15:25:16 ip-172-31-37-226.us-east-2.compute.internal gunicorn[61240]: [2025-12-23 15:25:16 +0000] [61240] [INFO] Starting gunicorn 23.0.0
+Dec 23 15:25:16 ip-172-31-37-226.us-east-2.compute.internal gunicorn[61240]: [2025-12-23 15:25:16 +0000] [61240] [INFO] Listening at: http://127.0.0.1:8000 (61240)
+Dec 23 15:25:16 ip-172-31-37-226.us-east-2.compute.internal gunicorn[61240]: [2025-12-23 15:25:16 +0000] [61240] [INFO] Using worker: sync
+Dec 23 15:25:16 ip-172-31-37-226.us-east-2.compute.internal gunicorn[61251]: [2025-12-23 15:25:16 +0000] [61251] [INFO] Booting worker with pid: 61251
+Dec 23 15:25:16 ip-172-31-37-226.us-east-2.compute.internal gunicorn[61252]: [2025-12-23 15:25:16 +0000] [61252] [INFO] Booting worker with pid: 61252
+Dec 23 15:47:38 ip-172-31-37-226.us-east-2.compute.internal systemd[1]: Stopping alphaedge.service - AlphaEdge V2 (Gunicorn)...
+Dec 23 15:47:38 ip-172-31-37-226.us-east-2.compute.internal gunicorn[61251]: [2025-12-23 15:47:38 +0000] [61251] [INFO] Worker exiting (pid: 61251)
+Dec 23 15:47:38 ip-172-31-37-226.us-east-2.compute.internal gunicorn[61240]: [2025-12-23 15:47:38 +0000] [61240] [INFO] Handling signal: term
+Dec 23 15:47:38 ip-172-31-37-226.us-east-2.compute.internal gunicorn[61252]: [2025-12-23 15:47:38 +0000] [61252] [INFO] Worker exiting (pid: 61252)
+Dec 23 15:47:38 ip-172-31-37-226.us-east-2.compute.internal gunicorn[61240]: [2025-12-23 15:47:38 +0000] [61240] [ERROR] Worker (pid:61251) was sent SIGTERM!
+Dec 23 15:47:39 ip-172-31-37-226.us-east-2.compute.internal gunicorn[61240]: [2025-12-23 15:47:39 +0000] [61240] [INFO] Shutting down: Master
+Dec 23 15:47:39 ip-172-31-37-226.us-east-2.compute.internal systemd[1]: alphaedge.service: Deactivated successfully.
+Dec 23 15:47:39 ip-172-31-37-226.us-east-2.compute.internal systemd[1]: Stopped alphaedge.service - AlphaEdge V2 (Gunicorn).
+Dec 23 15:47:39 ip-172-31-37-226.us-east-2.compute.internal systemd[1]: alphaedge.service: Consumed 2.140s CPU time.
+Dec 23 15:47:39 ip-172-31-37-226.us-east-2.compute.internal systemd[1]: Started alphaedge.service - AlphaEdge V2 (Gunicorn).
+Dec 23 15:47:39 ip-172-31-37-226.us-east-2.compute.internal gunicorn[62933]: [2025-12-23 15:47:39 +0000] [62933] [INFO] Starting gunicorn 23.0.0
+Dec 23 15:47:39 ip-172-31-37-226.us-east-2.compute.internal gunicorn[62933]: [2025-12-23 15:47:39 +0000] [62933] [INFO] Listening at: http://127.0.0.1:8000 (62933)
+Dec 23 15:47:39 ip-172-31-37-226.us-east-2.compute.internal gunicorn[62933]: [2025-12-23 15:47:39 +0000] [62933] [INFO] Using worker: sync
+Dec 23 15:47:39 ip-172-31-37-226.us-east-2.compute.internal gunicorn[62945]: [2025-12-23 15:47:39 +0000] [62945] [INFO] Booting worker with pid: 62945
+Dec 23 15:47:39 ip-172-31-37-226.us-east-2.compute.internal gunicorn[62946]: [2025-12-23 15:47:39 +0000] [62946] [INFO] Booting worker with pid: 62946
+Dec 23 16:17:08 ip-172-31-37-226.us-east-2.compute.internal gunicorn[62933]: [2025-12-23 16:17:08 +0000] [62933] [INFO] Handling signal: term
+Dec 23 16:17:08 ip-172-31-37-226.us-east-2.compute.internal systemd[1]: Stopping alphaedge.service - AlphaEdge V2 (Gunicorn)...
+Dec 23 16:17:08 ip-172-31-37-226.us-east-2.compute.internal gunicorn[62945]: [2025-12-23 16:17:08 +0000] [62945] [INFO] Worker exiting (pid: 62945)
+Dec 23 16:17:08 ip-172-31-37-226.us-east-2.compute.internal gunicorn[62946]: [2025-12-23 16:17:08 +0000] [62946] [INFO] Worker exiting (pid: 62946)
+Dec 23 16:17:08 ip-172-31-37-226.us-east-2.compute.internal gunicorn[62933]: [2025-12-23 16:17:08 +0000] [62933] [ERROR] Worker (pid:62946) was sent SIGTERM!
+Dec 23 16:17:08 ip-172-31-37-226.us-east-2.compute.internal gunicorn[62933]: [2025-12-23 16:17:08 +0000] [62933] [ERROR] Worker (pid:62945) was sent SIGTERM!
+Dec 23 16:17:08 ip-172-31-37-226.us-east-2.compute.internal gunicorn[62933]: [2025-12-23 16:17:08 +0000] [62933] [INFO] Shutting down: Master
+Dec 23 16:17:08 ip-172-31-37-226.us-east-2.compute.internal systemd[1]: alphaedge.service: Deactivated successfully.
+Dec 23 16:17:08 ip-172-31-37-226.us-east-2.compute.internal systemd[1]: Stopped alphaedge.service - AlphaEdge V2 (Gunicorn).
+Dec 23 16:17:08 ip-172-31-37-226.us-east-2.compute.internal systemd[1]: alphaedge.service: Consumed 2.087s CPU time.
+Dec 23 16:17:08 ip-172-31-37-226.us-east-2.compute.internal systemd[1]: Started alphaedge.service - AlphaEdge V2 (Gunicorn).
+Dec 23 16:17:09 ip-172-31-37-226.us-east-2.compute.internal gunicorn[64065]: [2025-12-23 16:17:09 +0000] [64065] [INFO] Starting gunicorn 23.0.0
+Dec 23 16:17:09 ip-172-31-37-226.us-east-2.compute.internal gunicorn[64065]: [2025-12-23 16:17:09 +0000] [64065] [INFO] Listening at: http://127.0.0.1:8000 (64065)
+Dec 23 16:17:09 ip-172-31-37-226.us-east-2.compute.internal gunicorn[64065]: [2025-12-23 16:17:09 +0000] [64065] [INFO] Using worker: sync
+Dec 23 16:17:09 ip-172-31-37-226.us-east-2.compute.internal gunicorn[64076]: [2025-12-23 16:17:09 +0000] [64076] [INFO] Booting worker with pid: 64076
+Dec 23 16:17:09 ip-172-31-37-226.us-east-2.compute.internal gunicorn[64077]: [2025-12-23 16:17:09 +0000] [64077] [INFO] Booting worker with pid: 64077
+Dec 23 16:37:57 ip-172-31-37-226.us-east-2.compute.internal gunicorn[64065]: [2025-12-23 16:37:57 +0000] [64065] [INFO] Handling signal: term
+Dec 23 16:37:57 ip-172-31-37-226.us-east-2.compute.internal gunicorn[64077]: [2025-12-23 16:37:57 +0000] [64077] [INFO] Worker exiting (pid: 64077)
+Dec 23 16:37:57 ip-172-31-37-226.us-east-2.compute.internal systemd[1]: Stopping alphaedge.service - AlphaEdge V2 (Gunicorn)...
+Dec 23 16:37:57 ip-172-31-37-226.us-east-2.compute.internal gunicorn[64076]: [2025-12-23 16:37:57 +0000] [64076] [INFO] Worker exiting (pid: 64076)
+Dec 23 16:37:57 ip-172-31-37-226.us-east-2.compute.internal gunicorn[64065]: [2025-12-23 16:37:57 +0000] [64065] [ERROR] Worker (pid:64076) was sent SIGTERM!
+Dec 23 16:37:57 ip-172-31-37-226.us-east-2.compute.internal gunicorn[64065]: [2025-12-23 16:37:57 +0000] [64065] [ERROR] Worker (pid:64077) was sent SIGTERM!
+Dec 23 16:37:57 ip-172-31-37-226.us-east-2.compute.internal gunicorn[64065]: [2025-12-23 16:37:57 +0000] [64065] [INFO] Shutting down: Master
+Dec 23 16:37:57 ip-172-31-37-226.us-east-2.compute.internal systemd[1]: alphaedge.service: Deactivated successfully.
+Dec 23 16:37:57 ip-172-31-37-226.us-east-2.compute.internal systemd[1]: Stopped alphaedge.service - AlphaEdge V2 (Gunicorn).
+Dec 23 16:37:57 ip-172-31-37-226.us-east-2.compute.internal systemd[1]: alphaedge.service: Consumed 2.377s CPU time.
+Dec 23 16:37:57 ip-172-31-37-226.us-east-2.compute.internal systemd[1]: Started alphaedge.service - AlphaEdge V2 (Gunicorn).
+Dec 23 16:37:57 ip-172-31-37-226.us-east-2.compute.internal gunicorn[64872]: [2025-12-23 16:37:57 +0000] [64872] [INFO] Starting gunicorn 23.0.0
+Dec 23 16:37:57 ip-172-31-37-226.us-east-2.compute.internal gunicorn[64872]: [2025-12-23 16:37:57 +0000] [64872] [INFO] Listening at: http://127.0.0.1:8000 (64872)
+Dec 23 16:37:57 ip-172-31-37-226.us-east-2.compute.internal gunicorn[64872]: [2025-12-23 16:37:57 +0000] [64872] [INFO] Using worker: sync
+Dec 23 16:37:57 ip-172-31-37-226.us-east-2.compute.internal gunicorn[64880]: [2025-12-23 16:37:57 +0000] [64880] [INFO] Booting worker with pid: 64880
+Dec 23 16:37:57 ip-172-31-37-226.us-east-2.compute.internal gunicorn[64887]: [2025-12-23 16:37:57 +0000] [64887] [INFO] Booting worker with pid: 64887
+Dec 23 16:46:45 ip-172-31-37-226.us-east-2.compute.internal systemd[1]: Stopping alphaedge.service - AlphaEdge V2 (Gunicorn)...
+Dec 23 16:46:45 ip-172-31-37-226.us-east-2.compute.internal gunicorn[64880]: [2025-12-23 16:46:45 +0000] [64880] [INFO] Worker exiting (pid: 64880)
+Dec 23 16:46:45 ip-172-31-37-226.us-east-2.compute.internal gunicorn[64872]: [2025-12-23 16:46:45 +0000] [64872] [INFO] Handling signal: term
+Dec 23 16:46:45 ip-172-31-37-226.us-east-2.compute.internal gunicorn[64887]: [2025-12-23 16:46:45 +0000] [64887] [INFO] Worker exiting (pid: 64887)
+Dec 23 16:46:45 ip-172-31-37-226.us-east-2.compute.internal gunicorn[64872]: [2025-12-23 16:46:45 +0000] [64872] [ERROR] Worker (pid:64880) was sent SIGTERM!
+Dec 23 16:46:45 ip-172-31-37-226.us-east-2.compute.internal gunicorn[64872]: [2025-12-23 16:46:45 +0000] [64872] [INFO] Shutting down: Master
+Dec 23 16:46:45 ip-172-31-37-226.us-east-2.compute.internal systemd[1]: alphaedge.service: Deactivated successfully.
+Dec 23 16:46:45 ip-172-31-37-226.us-east-2.compute.internal systemd[1]: Stopped alphaedge.service - AlphaEdge V2 (Gunicorn).
+Dec 23 16:46:45 ip-172-31-37-226.us-east-2.compute.internal systemd[1]: alphaedge.service: Consumed 1.457s CPU time.
+Dec 23 16:46:45 ip-172-31-37-226.us-east-2.compute.internal systemd[1]: Started alphaedge.service - AlphaEdge V2 (Gunicorn).
+Dec 23 16:46:45 ip-172-31-37-226.us-east-2.compute.internal gunicorn[65155]: [2025-12-23 16:46:45 +0000] [65155] [INFO] Starting gunicorn 23.0.0
+Dec 23 16:46:45 ip-172-31-37-226.us-east-2.compute.internal gunicorn[65155]: [2025-12-23 16:46:45 +0000] [65155] [INFO] Listening at: http://127.0.0.1:8000 (65155)
+Dec 23 16:46:45 ip-172-31-37-226.us-east-2.compute.internal gunicorn[65155]: [2025-12-23 16:46:45 +0000] [65155] [INFO] Using worker: sync
+Dec 23 16:46:45 ip-172-31-37-226.us-east-2.compute.internal gunicorn[65168]: [2025-12-23 16:46:45 +0000] [65168] [INFO] Booting worker with pid: 65168
+Dec 23 16:46:45 ip-172-31-37-226.us-east-2.compute.internal gunicorn[65169]: [2025-12-23 16:46:45 +0000] [65169] [INFO] Booting worker with pid: 65169
+Dec 23 16:53:31 ip-172-31-37-226.us-east-2.compute.internal gunicorn[65155]: [2025-12-23 16:53:31 +0000] [65155] [INFO] Handling signal: term
+Dec 23 16:53:31 ip-172-31-37-226.us-east-2.compute.internal gunicorn[65168]: [2025-12-23 16:53:31 +0000] [65168] [INFO] Worker exiting (pid: 65168)
+Dec 23 16:53:31 ip-172-31-37-226.us-east-2.compute.internal gunicorn[65169]: [2025-12-23 16:53:31 +0000] [65169] [INFO] Worker exiting (pid: 65169)
+Dec 23 16:53:31 ip-172-31-37-226.us-east-2.compute.internal systemd[1]: Stopping alphaedge.service - AlphaEdge V2 (Gunicorn)...
+Dec 23 16:53:31 ip-172-31-37-226.us-east-2.compute.internal gunicorn[65155]: [2025-12-23 16:53:31 +0000] [65155] [ERROR] Worker (pid:65168) was sent SIGTERM!
+Dec 23 16:53:31 ip-172-31-37-226.us-east-2.compute.internal gunicorn[65155]: [2025-12-23 16:53:31 +0000] [65155] [ERROR] Worker (pid:65169) was sent SIGTERM!
+Dec 23 16:53:31 ip-172-31-37-226.us-east-2.compute.internal gunicorn[65155]: [2025-12-23 16:53:31 +0000] [65155] [INFO] Shutting down: Master
+Dec 23 16:53:31 ip-172-31-37-226.us-east-2.compute.internal systemd[1]: alphaedge.service: Deactivated successfully.
+Dec 23 16:53:31 ip-172-31-37-226.us-east-2.compute.internal systemd[1]: Stopped alphaedge.service - AlphaEdge V2 (Gunicorn).
+Dec 23 16:53:31 ip-172-31-37-226.us-east-2.compute.internal systemd[1]: alphaedge.service: Consumed 1.541s CPU time.
+Dec 23 16:53:31 ip-172-31-37-226.us-east-2.compute.internal systemd[1]: Started alphaedge.service - AlphaEdge V2 (Gunicorn).
+Dec 23 16:53:31 ip-172-31-37-226.us-east-2.compute.internal gunicorn[65388]: [2025-12-23 16:53:31 +0000] [65388] [INFO] Starting gunicorn 23.0.0
+Dec 23 16:53:31 ip-172-31-37-226.us-east-2.compute.internal gunicorn[65388]: [2025-12-23 16:53:31 +0000] [65388] [INFO] Listening at: http://127.0.0.1:8000 (65388)
+Dec 23 16:53:31 ip-172-31-37-226.us-east-2.compute.internal gunicorn[65388]: [2025-12-23 16:53:31 +0000] [65388] [INFO] Using worker: sync
+Dec 23 16:53:31 ip-172-31-37-226.us-east-2.compute.internal gunicorn[65396]: [2025-12-23 16:53:31 +0000] [65396] [INFO] Booting worker with pid: 65396
+Dec 23 16:53:31 ip-172-31-37-226.us-east-2.compute.internal gunicorn[65398]: [2025-12-23 16:53:31 +0000] [65398] [INFO] Booting worker with pid: 65398
+Dec 23 17:05:20 ip-172-31-37-226.us-east-2.compute.internal systemd[1]: Stopping alphaedge.service - AlphaEdge V2 (Gunicorn)...
+Dec 23 17:05:20 ip-172-31-37-226.us-east-2.compute.internal gunicorn[65396]: [2025-12-23 17:05:20 +0000] [65396] [INFO] Worker exiting (pid: 65396)
+Dec 23 17:05:20 ip-172-31-37-226.us-east-2.compute.internal gunicorn[65388]: [2025-12-23 17:05:20 +0000] [65388] [INFO] Handling signal: term
+Dec 23 17:05:20 ip-172-31-37-226.us-east-2.compute.internal gunicorn[65398]: [2025-12-23 17:05:20 +0000] [65398] [INFO] Worker exiting (pid: 65398)
+Dec 23 17:05:20 ip-172-31-37-226.us-east-2.compute.internal gunicorn[65388]: [2025-12-23 17:05:20 +0000] [65388] [ERROR] Worker (pid:65396) was sent SIGTERM!
+Dec 23 17:05:20 ip-172-31-37-226.us-east-2.compute.internal gunicorn[65388]: [2025-12-23 17:05:20 +0000] [65388] [INFO] Shutting down: Master
+Dec 23 17:05:20 ip-172-31-37-226.us-east-2.compute.internal systemd[1]: alphaedge.service: Deactivated successfully.
+Dec 23 17:05:20 ip-172-31-37-226.us-east-2.compute.internal systemd[1]: Stopped alphaedge.service - AlphaEdge V2 (Gunicorn).
+Dec 23 17:05:20 ip-172-31-37-226.us-east-2.compute.internal systemd[1]: alphaedge.service: Consumed 1.654s CPU time.
+Dec 23 17:05:20 ip-172-31-37-226.us-east-2.compute.internal systemd[1]: Started alphaedge.service - AlphaEdge V2 (Gunicorn).
+Dec 23 17:05:21 ip-172-31-37-226.us-east-2.compute.internal gunicorn[65723]: [2025-12-23 17:05:21 +0000] [65723] [INFO] Starting gunicorn 23.0.0
+Dec 23 17:05:21 ip-172-31-37-226.us-east-2.compute.internal gunicorn[65723]: [2025-12-23 17:05:21 +0000] [65723] [INFO] Listening at: http://127.0.0.1:8000 (65723)
+Dec 23 17:05:21 ip-172-31-37-226.us-east-2.compute.internal gunicorn[65723]: [2025-12-23 17:05:21 +0000] [65723] [INFO] Using worker: sync
+Dec 23 17:05:21 ip-172-31-37-226.us-east-2.compute.internal gunicorn[65734]: [2025-12-23 17:05:21 +0000] [65734] [INFO] Booting worker with pid: 65734
+Dec 23 17:05:21 ip-172-31-37-226.us-east-2.compute.internal gunicorn[65735]: [2025-12-23 17:05:21 +0000] [65735] [INFO] Booting worker with pid: 65735
+Dec 23 17:16:10 ip-172-31-37-226.us-east-2.compute.internal gunicorn[65723]: [2025-12-23 17:16:10 +0000] [65723] [INFO] Handling signal: term
+Dec 23 17:16:10 ip-172-31-37-226.us-east-2.compute.internal systemd[1]: Stopping alphaedge.service - AlphaEdge V2 (Gunicorn)...
+Dec 23 17:16:10 ip-172-31-37-226.us-east-2.compute.internal gunicorn[65735]: [2025-12-23 17:16:10 +0000] [65735] [INFO] Worker exiting (pid: 65735)
+Dec 23 17:16:10 ip-172-31-37-226.us-east-2.compute.internal gunicorn[65734]: [2025-12-23 17:16:10 +0000] [65734] [INFO] Worker exiting (pid: 65734)
+Dec 23 17:16:10 ip-172-31-37-226.us-east-2.compute.internal gunicorn[65723]: [2025-12-23 17:16:10 +0000] [65723] [ERROR] Worker (pid:65734) was sent SIGTERM!
+Dec 23 17:16:10 ip-172-31-37-226.us-east-2.compute.internal gunicorn[65723]: [2025-12-23 17:16:10 +0000] [65723] [ERROR] Worker (pid:65735) was sent SIGTERM!
+Dec 23 17:16:10 ip-172-31-37-226.us-east-2.compute.internal gunicorn[65723]: [2025-12-23 17:16:10 +0000] [65723] [INFO] Shutting down: Master
+Dec 23 17:16:10 ip-172-31-37-226.us-east-2.compute.internal systemd[1]: alphaedge.service: Deactivated successfully.
+Dec 23 17:16:10 ip-172-31-37-226.us-east-2.compute.internal systemd[1]: Stopped alphaedge.service - AlphaEdge V2 (Gunicorn).
+Dec 23 17:16:10 ip-172-31-37-226.us-east-2.compute.internal systemd[1]: alphaedge.service: Consumed 1.952s CPU time.
+Dec 23 17:16:10 ip-172-31-37-226.us-east-2.compute.internal systemd[1]: Started alphaedge.service - AlphaEdge V2 (Gunicorn).
+Dec 23 17:16:10 ip-172-31-37-226.us-east-2.compute.internal gunicorn[66026]: [2025-12-23 17:16:10 +0000] [66026] [INFO] Starting gunicorn 23.0.0
+Dec 23 17:16:10 ip-172-31-37-226.us-east-2.compute.internal gunicorn[66026]: [2025-12-23 17:16:10 +0000] [66026] [INFO] Listening at: http://127.0.0.1:8000 (66026)
+Dec 23 17:16:10 ip-172-31-37-226.us-east-2.compute.internal gunicorn[66026]: [2025-12-23 17:16:10 +0000] [66026] [INFO] Using worker: sync
+Dec 23 17:16:10 ip-172-31-37-226.us-east-2.compute.internal gunicorn[66036]: [2025-12-23 17:16:10 +0000] [66036] [INFO] Booting worker with pid: 66036
+Dec 23 17:16:10 ip-172-31-37-226.us-east-2.compute.internal gunicorn[66041]: [2025-12-23 17:16:10 +0000] [66041] [INFO] Booting worker with pid: 66041
+Dec 23 17:28:30 ip-172-31-37-226.us-east-2.compute.internal gunicorn[66026]: [2025-12-23 17:28:29 +0000] [66026] [INFO] Handling signal: term
+Dec 23 17:28:29 ip-172-31-37-226.us-east-2.compute.internal systemd[1]: Stopping alphaedge.service - AlphaEdge V2 (Gunicorn)...
+Dec 23 17:28:30 ip-172-31-37-226.us-east-2.compute.internal gunicorn[66036]: [2025-12-23 17:28:29 +0000] [66036] [INFO] Worker exiting (pid: 66036)
+Dec 23 17:28:30 ip-172-31-37-226.us-east-2.compute.internal gunicorn[66041]: [2025-12-23 17:28:29 +0000] [66041] [INFO] Worker exiting (pid: 66041)
+Dec 23 17:28:30 ip-172-31-37-226.us-east-2.compute.internal gunicorn[66026]: [2025-12-23 17:28:30 +0000] [66026] [ERROR] Worker (pid:66036) was sent SIGTERM!
+Dec 23 17:28:30 ip-172-31-37-226.us-east-2.compute.internal gunicorn[66026]: [2025-12-23 17:28:30 +0000] [66026] [ERROR] Worker (pid:66041) was sent SIGTERM!
+Dec 23 17:28:30 ip-172-31-37-226.us-east-2.compute.internal gunicorn[66026]: [2025-12-23 17:28:30 +0000] [66026] [INFO] Shutting down: Master
+Dec 23 17:28:30 ip-172-31-37-226.us-east-2.compute.internal systemd[1]: alphaedge.service: Deactivated successfully.
+Dec 23 17:28:30 ip-172-31-37-226.us-east-2.compute.internal systemd[1]: Stopped alphaedge.service - AlphaEdge V2 (Gunicorn).
+Dec 23 17:28:30 ip-172-31-37-226.us-east-2.compute.internal systemd[1]: alphaedge.service: Consumed 1.623s CPU time.
+Dec 23 17:28:30 ip-172-31-37-226.us-east-2.compute.internal systemd[1]: Started alphaedge.service - AlphaEdge V2 (Gunicorn).
+Dec 23 17:28:30 ip-172-31-37-226.us-east-2.compute.internal gunicorn[66477]: [2025-12-23 17:28:30 +0000] [66477] [INFO] Starting gunicorn 23.0.0
+Dec 23 17:28:30 ip-172-31-37-226.us-east-2.compute.internal gunicorn[66477]: [2025-12-23 17:28:30 +0000] [66477] [INFO] Listening at: http://127.0.0.1:8000 (66477)
+Dec 23 17:28:30 ip-172-31-37-226.us-east-2.compute.internal gunicorn[66477]: [2025-12-23 17:28:30 +0000] [66477] [INFO] Using worker: sync
+Dec 23 17:28:30 ip-172-31-37-226.us-east-2.compute.internal gunicorn[66484]: [2025-12-23 17:28:30 +0000] [66484] [INFO] Booting worker with pid: 66484
+Dec 23 17:28:30 ip-172-31-37-226.us-east-2.compute.internal gunicorn[66485]: [2025-12-23 17:28:30 +0000] [66485] [INFO] Booting worker with pid: 66485

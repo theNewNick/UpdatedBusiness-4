@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>AlphaEdge Dashboard</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    body { font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif; margin: 24px; }
+    .wrap { max-width: 1100px; margin: 0 auto; }
+    .topbar { display:flex; justify-content: space-between; align-items:center; gap: 12px; flex-wrap: wrap; }
+    h1 { margin: 0; }
+    .muted { color:#666; }
+    .card { border:1px solid #e6e6e6; border-radius:12px; padding: 14px; background:#fff; margin-top: 16px; }
+    .row { display:flex; gap: 10px; align-items:center; flex-wrap: wrap; }
+    input[type=text] { padding: 10px 12px; border-radius: 10px; border:1px solid #ddd; min-width: 220px; }
+    button, a.btn {
+      padding: 10px 14px; border-radius: 10px; border:1px solid #ddd;
+      background:#111; color:#fff; cursor:pointer; text-decoration:none; display:inline-block;
+    }
+    a.btn.secondary, button.secondary { background:#fff; color:#111; }
+    a.btn.secondary:hover, button.secondary:hover { background:#f3f3f3; }
+    table { width:100%; border-collapse: collapse; margin-top: 10px; }
+    th, td { text-align:left; padding: 10px 8px; border-bottom:1px solid #eee; vertical-align: top; }
+    th { color:#666; font-weight:600; font-size: 0.9rem; }
+    code { background:#f2f2f2; padding:2px 6px; border-radius:6px; }
+    .err { color:#a40000; background:#fff3f3; border:1px solid #ffd0d0; padding:10px; border-radius:10px; margin-top: 10px; white-space: pre-wrap;}
+    .ok { color:#0b6b0b; }
+    .pill { display:inline-block; padding: 4px 10px; border-radius: 999px; border:1px solid #ddd; font-size: 0.85rem; background:#fafafa; }
+    .links a { margin-right: 10px; }
+  </style>
+</head>
+<body>
+<!-- AlphaEdge Step 5.5: Actions + Sources (fail-soft) -->
+<div style="margin: 12px 0 18px 0; display:flex; gap:10px; flex-wrap:wrap;">
+  <a id="aeDownloadPdf"
+     href="#"
+     style="display:inline-block;padding:10px 14px;border-radius:10px;border:1px solid #ddd;background:#111;color:#fff;text-decoration:none;">
+    Download PDF
+  </a>
+</div>
+
+<details id="aeSourcesBox" style="margin: 12px 0 18px 0;">
+  <summary style="cursor:pointer;">Data freshness &amp; sources</summary>
+  <div id="aeSourcesContent"
+       style="margin-top:10px; white-space: pre-wrap; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace; font-size: 12px; line-height: 1.35;">
+    (Open to load)
+  </div>
+</details>
+
+<script>
+(function () {
+  function getAnalysisId() {
+    // 1) If server provided it:
+    try {
+      var jinjaId = "{{ analysis_id|default('') }}";
+      if (jinjaId && typeof jinjaId === "string") {
+        var trimmed = jinjaId.trim();
+        if (trimmed) return trimmed;
+      }
+    } catch (e) {}
+
+    // 2) If the page stores it in a data- attribute:
+    var el = document.querySelector("[data-analysis-id]");
+    if (el && el.dataset && el.dataset.analysisId) return el.dataset.analysisId;
+
+    // 3) Derive from URL path: /assistant/<id>, /analysis/<id>, etc.
+    var parts = window.location.pathname.split("/").filter(Boolean);
+    if (parts.length) {
+      var last = parts[parts.length - 1];
+      // your analysis_id is a hex string (32 chars), so this is a good heuristic
+      if (last && last.length >= 16) return last;
+    }
+    return "";
+  }
+
+  var analysisId = getAnalysisId();
+
+  // Wire PDF link
+  var a = document.getElementById("aeDownloadPdf");
+  if (a && analysisId) {
+    a.href = "/api/analysis/" + analysisId + "/pdf";
+  } else if (a) {
+    a.style.display = "none";
+  }
+
+  // Lazy-load sources on expand
+  var box = document.getElementById("aeSourcesBox");
+  var out = document.getElementById("aeSourcesContent");
+  if (!box || !out) return;
+
+  var loaded = false;
+  async function loadSources() {
+    if (loaded) return;
+    loaded = true;
+
+    if (!analysisId) {
+      out.textContent = "(analysis_id not found on page)";
+      return;
+    }
+
+    try {
+      var res = await fetch("/api/analysis/" + analysisId + "/tile/company_info", { credentials: "same-origin" });
+      if (!res.ok) {
+        out.textContent = "Failed to fetch company_info: HTTP " + res.status;
+        return;
+      }
+      var j = await res.json();
+      var meta = j.meta || {};
+      var sources = j.sources || [];
+
+      var text = "";
+      if (meta.generated_at_utc) text += "generated_at_utc: " + meta.generated_at_utc + "\n";
+      if (meta.ticker) text += "ticker: " + meta.ticker + "\n";
+      text += "\n";
+      text += "sources (" + sources.length + "):\n";
+
+      for (var i = 0; i < sources.length; i++) {
+        var s = sources[i] || {};
+        text += "- [" + (s.provider || "") + "] " + (s.type || "") + (s.as_of_utc ? ("  as_of=" + s.as_of_utc) : "") + "\n";
+        if (s.url) text += "  " + s.url + "\n";
+      }
+      out.textContent = text || "(no sources)";
+    } catch (e) {
+      out.textContent = "Error loading sources: " + e;
+    }
+  }
+
+  box.addEventListener("toggle", function () {
+    if (box.open) loadSources();
+  });
+})();
+</script>
+<!-- /AlphaEdge Step 5.5 -->
+
+<div class="wrap">
+  <div class="topbar">
+    <div>
+      <h1>Dashboard</h1>
+      <div class="muted">Run an analysis, then review tiles and chat with the assistant.</div>
+    </div>
+    <div class="row">
+      <a class="btn secondary" href="/logout">Logout</a>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2 style="margin:0 0 10px 0; font-size:1.1rem;">Start a new analysis</h2>
+    <form id="analyzeForm" class="row" autocomplete="off">
+      <input id="ticker" type="text" placeholder="Ticker (e.g., MSFT)" required />
+      <button id="runBtn" type="submit">Run analysis</button>
+      <span id="status" class="muted"></span>
+    </form>
+    <div id="errorBox" class="err" style="display:none;"></div>
+    <div class="muted" style="margin-top:10px;">
+      This uses the same backend as curl: <code>POST /api/analyze</code> then redirects to <code>/analysis/&lt;analysis_id&gt;</code>.
+    </div>
+  </div>
+
+  <div class="card">
+    <h2 style="margin:0 0 10px 0; font-size:1.1rem;">Recent analyses</h2>
+
+    {% if recent_runs and recent_runs|length > 0 %}
+      <table>
+        <thead>
+          <tr>
+            <th>When</th>
+            <th>Ticker</th>
+            <th>Status</th>
+            <th>Links</th>
+            <th>Analysis ID</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for r in recent_runs %}
+          <tr>
+            <td class="muted">{{ r.created_at|e }}</td>
+            <td><span class="pill">{{ r.ticker|e }}</span></td>
+            <td class="muted">{{ r.status|e }}</td>
+            <td class="links">
+              <a class="btn secondary" href="/analysis/{{ r.analysis_id|e }}">Open analysis</a>
+              <a class="btn secondary" href="/assistant/{{ r.analysis_id|e }}">Open assistant</a>
+            </td>
+            <td><code>{{ r.analysis_id|e }}</code></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <div class="muted">No recent analyses found (or history is not available yet).</div>
+    {% endif %}
+  </div>
+</div>
+
+<script>
+  const form = document.getElementById("analyzeForm");
+  const tickerInput = document.getElementById("ticker");
+  const runBtn = document.getElementById("runBtn");
+  const statusEl = document.getElementById("status");
+  const errorBox = document.getElementById("errorBox");
+
+  function showError(msg) {
+    errorBox.style.display = "block";
+    errorBox.textContent = msg || "Unknown error";
+  }
+  function clearError() {
+    errorBox.style.display = "none";
+    errorBox.textContent = "";
+  }
+
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    clearError();
+
+    const ticker = (tickerInput.value || "").trim().toUpperCase();
+    if (!ticker) {
+      showError("Ticker is required.");
+      return;
+    }
+
+    runBtn.disabled = true;
+    statusEl.textContent = "Running analysis…";
+
+    try {
+      const r = await fetch("/api/analyze", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "same-origin",
+        body: JSON.stringify({ ticker })
+      });
+
+      const data = await r.json().catch(() => null);
+
+      if (!r.ok) {
+        const msg = data?.error || data?.message || `${r.status} ${r.statusText}`;
+        throw new Error(msg);
+      }
+
+      const analysisId = data?.analysis_id;
+      if (!analysisId) throw new Error("No analysis_id returned from /api/analyze.");
+
+      statusEl.textContent = "Redirecting…";
+      window.location.href = `/analysis/${analysisId}`;
+    } catch (err) {
+      showError(err?.message || String(err));
+      statusEl.textContent = "";
+      runBtn.disabled = false;
+    }
+  });
+</script>
+</body>
+</html>

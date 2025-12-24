@@ -1,0 +1,729 @@
+from __future__ import annotations
+
+from math import sqrt
+from typing import Any, Dict, List, Optional, Tuple
+
+from modules.connectors.common import utcnow_iso, err as mkerr
+from modules.connectors.sec import lookup_cik_and_title, fetch_submissions, fetch_company_facts
+from modules.connectors.stooq import fetch_price_snapshot, fetch_daily_history
+from modules.connectors.google_news_rss import fetch_google_news_headlines
+
+
+def build_company_info_tile(
+    ticker: str,
+    sec_user_agent: str,
+    market_user_agent: str = "AlphaEdgeV2",
+) -> Tuple[str, Dict[str, Any], List[Dict[str, Any]], List[Dict[str, Any]], Optional[str]]:
+    """Returns: (status, tile_payload, sources, errors, company_name_for_news)"""
+    sources: List[Dict[str, Any]] = []
+    errors: List[Dict[str, Any]] = []
+
+    cik10, title, sec_sources, sec_errors = lookup_cik_and_title(ticker, user_agent=sec_user_agent)
+    sources.extend(sec_sources)
+    errors.extend(sec_errors)
+
+    exchanges: List[str] = []
+    sic: Optional[str] = None
+    sic_description: Optional[str] = None
+    fiscal_year_end: Optional[str] = None
+    state_of_incorporation: Optional[str] = None
+
+    if cik10:
+        sub, sub_sources, sub_errors = fetch_submissions(cik10, user_agent=sec_user_agent)
+        sources.extend(sub_sources)
+        errors.extend(sub_errors)
+        if isinstance(sub, dict):
+            exchanges = sub.get("exchanges") or []
+            sic = sub.get("sic")
+            sic_description = sub.get("sicDescription")
+            fiscal_year_end = sub.get("fiscalYearEnd")
+            state_of_incorporation = sub.get("stateOfIncorporation")
+
+    symbol = f"{ticker.lower()}.us"
+    price, price_sources, price_errors = fetch_price_snapshot(symbol=symbol, user_agent=market_user_agent)
+    sources.extend(price_sources)
+    errors.extend(price_errors)
+
+    tile: Dict[str, Any] = {
+        "overview": {
+            "ticker": ticker,
+            "name": title,
+            "cik": cik10,
+            "exchanges": exchanges,
+            "sic": sic,
+            "sic_description": sic_description,
+            "fiscal_year_end": fiscal_year_end,
+            "state_of_incorporation": state_of_incorporation,
+        },
+        "price": price,
+    }
+
+    has_any_value = bool(title) or bool(price)
+    status = "ready" if has_any_value else "failed"
+
+    company_name_for_news = title or None
+    return status, tile, sources, errors, company_name_for_news
+
+
+def build_news_headlines(
+    ticker: str,
+    company_name: Optional[str] = None,
+    limit: int = 12,
+    user_agent: str = "AlphaEdgeV2",
+):
+    if company_name:
+        q = f"{company_name} ({ticker}) stock"
+    else:
+        q = f"{ticker} stock"
+    return fetch_google_news_headlines(query=q, limit=limit, user_agent=user_agent)
+
+
+def build_company_report_tile(
+    ticker: str,
+    company_name: Optional[str],
+    cik10: Optional[str],
+    sec_user_agent: str,
+    headlines: Optional[List[Dict[str, Any]]] = None,
+    news_sources: Optional[List[Dict[str, Any]]] = None,
+    filings_limit: int = 15,
+) -> Tuple[str, Dict[str, Any], List[Dict[str, Any]], List[Dict[str, Any]]]:
+    """Company report grounded in SEC submissions metadata + news headlines.
+
+    Returns: (status, tile_payload, sources, errors)
+    """
+    sources: List[Dict[str, Any]] = []
+    errors: List[Dict[str, Any]] = []
+
+    name = company_name
+
+    # If we don't already have a CIK (we usually do from company_info), lookup.
+    if not cik10:
+        cik10_lookup, title, s_sources, s_errors = lookup_cik_and_title(ticker, user_agent=sec_user_agent)
+        sources.extend(s_sources)
+        errors.extend(s_errors)
+        cik10 = cik10_lookup
+        if not name:
+            name = title
+
+    submissions: Optional[Dict[str, Any]] = None
+    if cik10:
+        sub, sub_sources, sub_errors = fetch_submissions(cik10, user_agent=sec_user_agent)
+        sources.extend(sub_sources)
+        errors.extend(sub_errors)
+        if isinstance(sub, dict):
+            submissions = sub
+            if not name:
+                name = submissions.get("name") or name
+
+    # Extract recent filings metadata from SEC submissions JSON
+    recent_filings: List[Dict[str, Any]] = []
+    latest_10k = None
+    latest_10q = None
+    latest_8k = None
+    latest_def14a = None
+
+    if submissions:
+        recent = ((submissions.get("filings") or {}).get("recent") or {})
+        forms = recent.get("form") or []
+        filing_dates = recent.get("filingDate") or []
+        report_dates = recent.get("reportDate") or []
+        accession_numbers = recent.get("accessionNumber") or []
+        primary_docs = recent.get("primaryDocument") or []
+        doc_descs = recent.get("primaryDocDescription") or []
+
+        n = min(len(forms), len(filing_dates), len(accession_numbers))
+        for i in range(n):
+            form = forms[i]
+            filing_date = filing_dates[i]
+            accession = accession_numbers[i]
+            report_date = report_dates[i] if i < len(report_dates) else None
+            primary_doc = primary_docs[i] if i < len(primary_docs) else None
+            desc = doc_descs[i] if i < len(doc_descs) else None
+
+            filing_index_url = None
+            primary_doc_url = None
+            try:
+                cik_int = int(cik10)
+                acc_no_dash = accession.replace("-", "")
+                base = f"https://www.sec.gov/Archives/edgar/data/{cik_int}/{acc_no_dash}/"
+                filing_index_url = base + f"{accession}-index.html"
+                if primary_doc:
+                    primary_doc_url = base + primary_doc
+            except Exception:
+                pass
+
+            item = {
+                "form": form,
+                "filing_date": filing_date,
+                "report_date": report_date or None,
+                "accession_number": accession,
+                "description": desc or None,
+                "filing_index_url": filing_index_url,
+                "primary_document": primary_doc or None,
+                "primary_doc_url": primary_doc_url,
+            }
+            recent_filings.append(item)
+
+            if form == "10-K" and latest_10k is None:
+                latest_10k = item
+            elif form == "10-Q" and latest_10q is None:
+                latest_10q = item
+            elif form == "8-K" and latest_8k is None:
+                latest_8k = item
+            elif form == "DEF 14A" and latest_def14a is None:
+                latest_def14a = item
+
+            if len(recent_filings) >= filings_limit:
+                break
+
+    # Include news headlines (already fetched in app.py)
+    top_headlines: List[Dict[str, Any]] = []
+    if headlines:
+        for h in headlines[:5]:
+            top_headlines.append({
+                "title": h.get("title"),
+                "source": h.get("source"),
+                "published_at_utc": h.get("published_at_utc"),
+                "url": h.get("url"),
+            })
+
+    if news_sources:
+        sources.extend(news_sources)
+
+    key_facts: Dict[str, Any] = {}
+    if submissions:
+        key_facts = {
+            "entity_type": submissions.get("entityType"),
+            "sic": submissions.get("sic"),
+            "sic_description": submissions.get("sicDescription"),
+            "fiscal_year_end": submissions.get("fiscalYearEnd"),
+            "exchanges": submissions.get("exchanges") or [],
+            "state_of_incorporation": submissions.get("stateOfIncorporation"),
+        }
+
+    tile: Dict[str, Any] = {
+        "generated_at_utc": utcnow_iso(),
+        "ticker": ticker,
+        "company_name": name,
+        "key_facts": key_facts,
+        "sec": {
+            "cik": cik10,
+            "latest_10k": latest_10k,
+            "latest_10q": latest_10q,
+            "latest_8k": latest_8k,
+            "latest_def14a": latest_def14a,
+            "recent_filings": recent_filings,
+        },
+        "news": {
+            "top_headlines": top_headlines,
+        },
+        "notes": [
+            "Prototype company_report: derived from SEC submissions metadata + a news RSS feed.",
+            "Verify details in primary filings and authoritative sources.",
+        ],
+    }
+
+    status = "ready" if (recent_filings or top_headlines) else "failed"
+    if status == "failed":
+        errors.append(mkerr("NO_DATA", "No SEC filings or news headlines available to build company_report.", True))
+
+    return status, tile, sources, errors
+
+
+def _mean(xs: List[float]) -> Optional[float]:
+    return (sum(xs) / len(xs)) if xs else None
+
+
+def _std_pop(xs: List[float]) -> Optional[float]:
+    if not xs:
+        return None
+    m = _mean(xs)
+    if m is None:
+        return None
+    var = sum((x - m) ** 2 for x in xs) / len(xs)
+    return sqrt(var)
+
+
+def _pct_change(new: Optional[float], old: Optional[float]) -> Optional[float]:
+    if new is None or old is None or old == 0:
+        return None
+    return (new - old) / old
+
+
+def build_data_visualizations_tile(
+    ticker: str,
+    market_user_agent: str = "AlphaEdgeV2",
+    lookback_calendar_days: int = 420,
+) -> Tuple[str, Dict[str, Any], List[Dict[str, Any]], List[Dict[str, Any]]]:
+    """Data visualizations tile from price history (Stooq).
+
+    Returns: (status, tile_payload, sources, errors)
+    """
+    sources: List[Dict[str, Any]] = []
+    errors: List[Dict[str, Any]] = []
+
+    symbol = f"{ticker.lower()}.us"
+    rows, s_sources, s_errors = fetch_daily_history(
+        symbol=symbol,
+        days=lookback_calendar_days,
+        user_agent=market_user_agent,
+    )
+    sources.extend(s_sources)
+    errors.extend(s_errors)
+
+    if not rows or len(rows) < 2:
+        errors.append(mkerr("NO_PRICE_HISTORY", f"Insufficient price history for {ticker}.", True))
+        tile = {
+            "generated_at_utc": utcnow_iso(),
+            "ticker": ticker,
+            "symbol": symbol.upper(),
+            "series": {},
+            "summary": {},
+            "notes": [
+                "Prototype data_visualizations: requires historical prices.",
+            ],
+        }
+        return "failed", tile, sources, errors
+
+    # Ensure we only keep numeric rows
+    clean_rows = [r for r in rows if isinstance(r.get("close"), (int, float)) and r.get("date")]
+    if len(clean_rows) < 2:
+        errors.append(mkerr("NO_CLEAN_ROWS", f"Unable to parse usable OHLC rows for {ticker}.", True))
+        tile = {
+            "generated_at_utc": utcnow_iso(),
+            "ticker": ticker,
+            "symbol": symbol.upper(),
+            "series": {},
+            "summary": {},
+            "notes": [
+                "Prototype data_visualizations: requires parsable price history.",
+            ],
+        }
+        return "failed", tile, sources, errors
+
+    closes = [float(r["close"]) for r in clean_rows]
+    last = clean_rows[-1]
+    prev = clean_rows[-2]
+
+    last_close = float(last["close"])
+    prev_close = float(prev["close"])
+
+    change = last_close - prev_close
+    change_pct = _pct_change(last_close, prev_close)
+
+    def last_n_points(n: int) -> List[Dict[str, Any]]:
+        tail = clean_rows[-n:] if len(clean_rows) >= n else clean_rows[:]
+        return [{
+            "date": r["date"],
+            "open": r.get("open"),
+            "high": r.get("high"),
+            "low": r.get("low"),
+            "close": r.get("close"),
+            "volume": r.get("volume"),
+        } for r in tail]
+
+    # Approx trading-day windows
+    win_1m = 22
+    win_6m = 126
+    win_1y = 252
+
+    # Returns using trading-day approximations
+    def ret_from_idx_back(idx_back: int) -> Optional[float]:
+        # idx_back=1 means 1 trading day back (prev close)
+        if len(closes) < (idx_back + 1):
+            return None
+        old = closes[-(idx_back + 1)]
+        return _pct_change(last_close, old)
+
+    returns = {
+        "r1d": ret_from_idx_back(1),
+        "r5d": ret_from_idx_back(5),
+        "r1m": ret_from_idx_back(win_1m),
+        "r6m": ret_from_idx_back(win_6m),
+        "r1y": ret_from_idx_back(win_1y),
+    }
+
+    # Moving averages
+    def ma(n: int) -> Optional[float]:
+        if len(closes) < n:
+            return None
+        return sum(closes[-n:]) / n
+
+    moving_averages = {
+        "ma20": ma(20),
+        "ma50": ma(50),
+        "ma200": ma(200),
+    }
+
+    # Volatility proxy: population stddev of last 20 daily returns
+    daily_rets: List[float] = []
+    for i in range(1, len(closes)):
+        prevc = closes[i - 1]
+        curc = closes[i]
+        if prevc != 0:
+            daily_rets.append((curc / prevc) - 1.0)
+
+    vol_20 = _std_pop(daily_rets[-20:]) if len(daily_rets) >= 2 else None
+
+    # 52w range from last ~252 trading days if available
+    closes_1y = closes[-win_1y:] if len(closes) >= win_1y else closes
+    range_52w = {
+        "low": min(closes_1y) if closes_1y else None,
+        "high": max(closes_1y) if closes_1y else None,
+    }
+
+    tile: Dict[str, Any] = {
+        "generated_at_utc": utcnow_iso(),
+        "ticker": ticker,
+        "symbol": symbol.upper(),
+        "as_of_date": last.get("date"),
+        "series": {
+            "1m": last_n_points(win_1m),
+            "6m": last_n_points(win_6m),
+            "1y": last_n_points(win_1y),
+        },
+        "summary": {
+            "last_close": last_close,
+            "previous_close": prev_close,
+            "change": change,
+            "change_pct": change_pct,
+            "returns": returns,
+            "moving_averages": moving_averages,
+            "range_52w": range_52w,
+            "volatility": {
+                "daily_std_20d": vol_20,
+            },
+        },
+        "notes": [
+            "Prototype data_visualizations: derived from Stooq daily OHLCV history.",
+            "Trading windows use approximations (22d≈1m, 126d≈6m, 252d≈1y).",
+        ],
+    }
+
+    return "ready", tile, sources, errors
+
+# -------------------------
+# Step 4.5 — Financial analysis (deterministic) + Scenario analysis
+# -------------------------
+
+def _pick_latest_annual(facts_json: dict, tag_names: list, prefer_unit: Optional[str] = None):
+    """Return (latest_item, prev_item, unit_key) for given us-gaap tag candidates."""
+    facts = (facts_json or {}).get("facts") or {}
+    usgaap = facts.get("us-gaap") or {}
+
+    for tag in tag_names:
+        node = usgaap.get(tag)
+        if not isinstance(node, dict):
+            continue
+        units = (node.get("units") or {})
+        if not isinstance(units, dict) or not units:
+            continue
+
+        unit_key = None
+        if prefer_unit and prefer_unit in units:
+            unit_key = prefer_unit
+        else:
+            # prefer USD if available, else first unit key
+            unit_key = "USD" if "USD" in units else next(iter(units.keys()))
+
+        items = units.get(unit_key) or []
+        clean = []
+        for it in items:
+            if not isinstance(it, dict):
+                continue
+            if it.get("val") is None:
+                continue
+            end = it.get("end")
+            fp = it.get("fp")
+            form = it.get("form")
+            # annual facts: fp FY and usually 10-K / 20-F / 40-F
+            if not end:
+                continue
+            if fp != "FY":
+                continue
+            if form not in ("10-K", "20-F", "40-F"):
+                continue
+            clean.append(it)
+
+        if len(clean) >= 1:
+            clean.sort(key=lambda x: x.get("end") or "")
+            latest = clean[-1]
+            prev = clean[-2] if len(clean) >= 2 else None
+            return latest, prev, unit_key
+
+    return None, None, None
+
+
+def _to_float(x):
+    try:
+        return float(x)
+    except Exception:
+        return None
+
+
+def _clamp(x: float, lo: float, hi: float) -> float:
+    return max(lo, min(hi, x))
+
+
+def _pct(new: Optional[float], old: Optional[float]) -> Optional[float]:
+    if new is None or old is None or old == 0:
+        return None
+    return (new - old) / old
+
+
+def _dcf_5y(fcf0: float, g: float, r: float, tg: float, years: int = 5) -> Optional[float]:
+    """Simple 5y DCF with terminal value. Returns PV of cash flows (an equity-value proxy)."""
+    if years <= 0:
+        return None
+    if r <= tg:
+        return None
+    pv = 0.0
+    for t in range(1, years + 1):
+        fcf_t = fcf0 * ((1.0 + g) ** t)
+        pv += fcf_t / ((1.0 + r) ** t)
+    fcf_n = fcf0 * ((1.0 + g) ** years)
+    tv = (fcf_n * (1.0 + tg)) / (r - tg)
+    pv += tv / ((1.0 + r) ** years)
+    return pv
+
+
+def build_financial_analysis_tile(
+    ticker: str,
+    cik10: Optional[str],
+    price_snapshot: Optional[dict],
+    sec_user_agent: str,
+    market_user_agent: str = "AlphaEdgeV2",
+) -> tuple[str, dict, List[dict], List[dict]]:
+    """Deterministic financial analysis from SEC companyfacts + simple DCF.
+
+    Returns: (status, tile_payload, sources, errors)
+    """
+    sources: List[dict] = []
+    errors: List[dict] = []
+
+    # Ensure CIK
+    if not cik10:
+        cik10_lookup, _title, s_sources, s_errors = lookup_cik_and_title(ticker, user_agent=sec_user_agent)
+        sources.extend(s_sources)
+        errors.extend(s_errors)
+        cik10 = cik10_lookup
+
+    if not cik10:
+        errors.append(mkerr("NO_CIK", f"Unable to map {ticker} to CIK.", True))
+        return "failed", {
+            "generated_at_utc": utcnow_iso(),
+            "ticker": ticker,
+            "inputs": {},
+            "metrics": {},
+            "valuation": {},
+            "notes": ["No CIK available; cannot fetch SEC companyfacts."],
+        }, sources, errors
+
+    facts_json, f_sources, f_errors = fetch_company_facts(cik10, user_agent=sec_user_agent)
+    sources.extend(f_sources)
+    errors.extend(f_errors)
+
+    if not isinstance(facts_json, dict):
+        errors.append(mkerr("NO_COMPANYFACTS", "SEC companyfacts unavailable.", True))
+        return "failed", {
+            "generated_at_utc": utcnow_iso(),
+            "ticker": ticker,
+            "cik": cik10,
+            "inputs": {},
+            "metrics": {},
+            "valuation": {},
+            "notes": ["SEC companyfacts unavailable."],
+        }, sources, errors
+
+    # Pull key facts (annual)
+    rev_latest, rev_prev, _ = _pick_latest_annual(facts_json, ["Revenues", "SalesRevenueNet"])
+    ni_latest, ni_prev, _ = _pick_latest_annual(facts_json, ["NetIncomeLoss", "ProfitLoss"])
+    cfo_latest, cfo_prev, _ = _pick_latest_annual(
+        facts_json,
+        ["NetCashProvidedByUsedInOperatingActivities", "NetCashProvidedByUsedInOperatingActivitiesContinuingOperations"],
+    )
+    capex_latest, capex_prev, _ = _pick_latest_annual(
+        facts_json,
+        ["PaymentsToAcquirePropertyPlantAndEquipment", "PaymentsToAcquireProductiveAssets"],
+    )
+    sh_latest, _sh_prev, _ = _pick_latest_annual(
+        facts_json,
+        ["CommonStockSharesOutstanding", "EntityCommonStockSharesOutstanding"],
+        prefer_unit="shares",
+    )
+
+    revenue = _to_float((rev_latest or {}).get("val"))
+    revenue_prev = _to_float((rev_prev or {}).get("val"))
+    net_income = _to_float((ni_latest or {}).get("val"))
+    net_income_prev = _to_float((ni_prev or {}).get("val"))
+    cfo = _to_float((cfo_latest or {}).get("val"))
+    capex_raw = _to_float((capex_latest or {}).get("val"))
+    shares = _to_float((sh_latest or {}).get("val"))
+
+    # Capex in SEC facts can be negative (cash outflow); treat as positive outflow
+    capex_outflow = abs(capex_raw) if capex_raw is not None else None
+    fcf = (cfo - capex_outflow) if (cfo is not None and capex_outflow is not None) else None
+
+    rev_growth = _pct(revenue, revenue_prev)
+    ni_growth = _pct(net_income, net_income_prev)
+
+    ni_margin = (net_income / revenue) if (net_income is not None and revenue not in (None, 0)) else None
+    fcf_margin = (fcf / revenue) if (fcf is not None and revenue not in (None, 0)) else None
+
+    # Price snapshot (optional; if missing, we still compute intrinsic)
+    price = None
+    if isinstance(price_snapshot, dict):
+        price = _to_float(price_snapshot.get("close"))
+
+    # DCF assumptions (deterministic, transparent)
+    base_g = 0.06
+    if isinstance(rev_growth, float):
+        base_g = _clamp(rev_growth, -0.02, 0.15)
+    discount_rate = 0.10
+    terminal_growth = 0.025
+
+    # Use FCF if available, else fallback to CFO, else fallback to net income
+    fcf0 = fcf if fcf is not None else (cfo if cfo is not None else net_income)
+
+    valuation = {}
+    if isinstance(fcf0, float) and fcf0 is not None:
+        pv = _dcf_5y(fcf0, base_g, discount_rate, terminal_growth, years=5)
+        intrinsic_per_share = (pv / shares) if (pv is not None and shares not in (None, 0)) else None
+        upside = _pct(intrinsic_per_share, price) if (intrinsic_per_share is not None and price is not None) else None
+
+        valuation = {
+            "method": "simple_dcf_5y",
+            "assumptions": {
+                "fcf0_source": "fcf" if fcf is not None else ("cfo" if cfo is not None else "net_income"),
+                "fcf_growth_5y": base_g,
+                "discount_rate": discount_rate,
+                "terminal_growth": terminal_growth,
+                "years": 5,
+            },
+            "results": {
+                "present_value_total": pv,
+                "shares_outstanding": shares,
+                "intrinsic_per_share": intrinsic_per_share,
+                "current_price": price,
+                "upside_pct": upside,
+            },
+        }
+    else:
+        errors.append(mkerr("NO_FCF0", "Unable to derive FCF/CFO/NetIncome for DCF input.", True))
+
+    tile = {
+        "generated_at_utc": utcnow_iso(),
+        "ticker": ticker,
+        "cik": cik10,
+        "inputs": {
+            "revenue_latest": revenue,
+            "revenue_prev": revenue_prev,
+            "net_income_latest": net_income,
+            "net_income_prev": net_income_prev,
+            "cfo_latest": cfo,
+            "capex_latest_outflow": capex_outflow,
+            "fcf_latest": fcf,
+            "shares_outstanding": shares,
+            "price_close": price,
+            "period_end": (rev_latest or {}).get("end") or (ni_latest or {}).get("end") or (cfo_latest or {}).get("end"),
+        },
+        "metrics": {
+            "revenue_growth_yoy": rev_growth,
+            "net_income_growth_yoy": ni_growth,
+            "net_income_margin": ni_margin,
+            "fcf_margin": fcf_margin,
+        },
+        "valuation": valuation,
+        "notes": [
+            "Prototype financial_analysis: deterministic math from SEC XBRL companyfacts.",
+            "DCF is a simplified model (no net debt / cash adjustments yet).",
+            "Not investment advice; validate figures in primary filings.",
+        ],
+    }
+
+    status = "ready" if (revenue is not None or net_income is not None or fcf0 is not None) else "failed"
+    return status, tile, sources, errors
+
+
+def build_scenario_analysis_tile(
+    ticker: str,
+    financial_tile: dict,
+) -> tuple[str, dict, List[dict], List[dict]]:
+    """Scenario analysis derived from financial_analysis base assumptions (no new data calls)."""
+    sources = [{
+        "type": "model",
+        "provider": "internal",
+        "as_of_utc": utcnow_iso(),
+    }]
+    errors: List[dict] = []
+
+    valuation = (financial_tile or {}).get("valuation") or {}
+    assumptions = (valuation.get("assumptions") or {})
+    results = (valuation.get("results") or {})
+    inputs = (financial_tile or {}).get("inputs") or {}
+
+    fcf0_source = assumptions.get("fcf0_source")
+    g_base = assumptions.get("fcf_growth_5y")
+    r_base = assumptions.get("discount_rate")
+    tg = assumptions.get("terminal_growth")
+    years = int(assumptions.get("years") or 5)
+
+    # Reconstruct fcf0 from inputs based on chosen source
+    fcf0 = None
+    if fcf0_source == "fcf":
+        fcf0 = inputs.get("fcf_latest")
+    elif fcf0_source == "cfo":
+        fcf0 = inputs.get("cfo_latest")
+    elif fcf0_source == "net_income":
+        fcf0 = inputs.get("net_income_latest")
+
+    fcf0 = _to_float(fcf0)
+    shares = _to_float(results.get("shares_outstanding") or inputs.get("shares_outstanding"))
+    price = _to_float(results.get("current_price") or inputs.get("price_close"))
+
+    if fcf0 is None or g_base is None or r_base is None or tg is None:
+        errors.append(mkerr("MISSING_BASE", "Base DCF inputs missing; run financial_analysis first.", True))
+        return "failed", {
+            "generated_at_utc": utcnow_iso(),
+            "ticker": ticker,
+            "scenarios": {},
+            "notes": ["Scenario analysis requires financial_analysis valuation inputs."],
+        }, sources, errors
+
+    # Scenario knobs
+    g_base = float(g_base)
+    r_base = float(r_base)
+    tg = float(tg)
+
+    scenarios = {
+        "bear": {"g": _clamp(g_base - 0.03, -0.05, 0.15), "r": _clamp(r_base + 0.02, 0.06, 0.16), "tg": _clamp(tg - 0.005, 0.00, 0.04)},
+        "base": {"g": _clamp(g_base, -0.05, 0.15), "r": _clamp(r_base, 0.06, 0.16), "tg": _clamp(tg, 0.00, 0.04)},
+        "bull": {"g": _clamp(g_base + 0.03, -0.05, 0.20), "r": _clamp(r_base - 0.01, 0.06, 0.16), "tg": _clamp(tg + 0.005, 0.00, 0.04)},
+    }
+
+    out = {}
+    for name, a in scenarios.items():
+        pv = _dcf_5y(fcf0, a["g"], a["r"], a["tg"], years=years)
+        ips = (pv / shares) if (pv is not None and shares not in (None, 0)) else None
+        upside = _pct(ips, price) if (ips is not None and price is not None) else None
+        out[name] = {
+            "assumptions": a,
+            "results": {
+                "present_value_total": pv,
+                "intrinsic_per_share": ips,
+                "current_price": price,
+                "upside_pct": upside,
+            },
+        }
+
+    tile = {
+        "generated_at_utc": utcnow_iso(),
+        "ticker": ticker,
+        "scenarios": out,
+        "notes": [
+            "Prototype scenario_analysis: deterministic scenarios around the base DCF assumptions.",
+            "Not investment advice; validate in primary filings.",
+        ],
+    }
+
+    return "ready", tile, sources, errors

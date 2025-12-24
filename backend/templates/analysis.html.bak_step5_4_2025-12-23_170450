@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>AlphaEdge Analysis</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    body { font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif; margin: 24px; }
+    .wrap { max-width: 1100px; margin: 0 auto; }
+    .muted { color: #666; font-size: 0.95rem; }
+    .topbar { display:flex; justify-content: space-between; gap: 14px; flex-wrap: wrap; align-items: center; }
+    .btns { display:flex; gap: 10px; flex-wrap: wrap; align-items:center; }
+    a.btn, button.btn {
+      display:inline-block; padding:10px 14px; border-radius:10px; border:1px solid #ddd;
+      background:#111; color:#fff; text-decoration:none; cursor:pointer;
+    }
+    a.btn.secondary, button.btn.secondary { background:#fff; color:#111; }
+    a.btn.secondary:hover, button.btn.secondary:hover { background:#f3f3f3; }
+    .grid { display:grid; grid-template-columns: repeat(12, 1fr); gap: 14px; margin-top: 18px; }
+    .card { grid-column: span 12; border:1px solid #e6e6e6; border-radius: 12px; padding: 14px; background: #fff; }
+    @media(min-width: 900px) {
+      .card.half { grid-column: span 6; }
+      .card.third { grid-column: span 4; }
+    }
+    h1 { margin: 0 0 6px 0; }
+    h2 { margin: 0 0 10px 0; font-size: 1.1rem; }
+    .kv { display:grid; grid-template-columns: 180px 1fr; gap: 8px 10px; margin-top: 10px; }
+    .kv div:nth-child(odd) { color:#666; }
+    code { background:#f2f2f2; padding:2px 6px; border-radius:6px; }
+    ul { margin: 8px 0 0 18px; }
+    .pill { display:inline-block; padding: 4px 10px; border-radius: 999px; border:1px solid #ddd; font-size: 0.85rem; background:#fafafa; }
+    .links { display:flex; gap:10px; flex-wrap: wrap; margin-top: 10px; }
+    .links a { font-size: 0.9rem; text-decoration:none; border:1px solid #ddd; border-radius: 999px; padding: 7px 10px; color:#111; background:#fff; }
+    .links a:hover { background:#f3f3f3; }
+    .err { color:#a40000; background:#fff3f3; border:1px solid #ffd0d0; padding:10px; border-radius:10px; margin-top: 10px; white-space: pre-wrap;}
+    .ok { color:#0b6b0b; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="topbar">
+      <div>
+        <h1>Analysis</h1>
+        <div class="muted">Analysis ID: <code id="aid"></code></div>
+      </div>
+      <div class="btns">
+        <a class="btn secondary" id="assistantLink" href="#">Open Assistant</a>
+        <button class="btn secondary" id="refreshBtn">Refresh tiles</button>
+      </div>
+    </div>
+
+    <div class="grid">
+      <div class="card half">
+        <h2>Company</h2>
+        <div id="companyBox" class="muted">Loading…</div>
+      </div>
+
+      <div class="card half">
+        <h2>Price snapshot</h2>
+        <div id="priceBox" class="muted">Loading…</div>
+      </div>
+
+      <div class="card half">
+        <h2>Final recommendation</h2>
+        <div id="recBox" class="muted">Loading…</div>
+      </div>
+
+      <div class="card half">
+        <h2>Sentiment</h2>
+        <div id="sentBox" class="muted">Loading…</div>
+      </div>
+
+      <div class="card">
+        <h2>Tiles JSON</h2>
+        <div class="muted">Open raw tile payloads (useful for debugging).</div>
+        <div class="links" id="tileLinks"></div>
+        <div class="muted" style="margin-top:10px;" id="tileMeta"></div>
+      </div>
+    </div>
+  </div>
+
+<script>
+  const analysisId = "{{ analysis_id }}";
+  document.getElementById("aid").textContent = analysisId;
+
+  const assistantLink = document.getElementById("assistantLink");
+  assistantLink.href = `/assistant/${analysisId}`;
+
+  const tiles = [
+    "company_info",
+    "company_report",
+    "data_visualizations",
+    "financial_analysis",
+    "scenario_analysis",
+    "sentiment_analysis",
+    "final_recommendation",
+    "chatbot"
+  ];
+
+  const companyBox = document.getElementById("companyBox");
+  const priceBox = document.getElementById("priceBox");
+  const recBox = document.getElementById("recBox");
+  const sentBox = document.getElementById("sentBox");
+  const tileLinks = document.getElementById("tileLinks");
+  const tileMeta = document.getElementById("tileMeta");
+
+  function esc(s) {
+    return (s ?? "").toString()
+      .replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;");
+  }
+
+  async function fetchJson(url) {
+    const r = await fetch(url, { credentials: "same-origin" });
+    const data = await r.json().catch(() => null);
+    if (!r.ok) {
+      const msg = data?.error || data?.message || `${r.status} ${r.statusText}`;
+      throw new Error(msg);
+    }
+    return data;
+  }
+
+  function renderCompany(tile) {
+    const ov = tile?.tile?.overview || {};
+    const name = ov?.name || "(unknown)";
+    const ticker = ov?.ticker || "";
+    const cik = ov?.cik || "";
+    const exch = (ov?.exchanges || []).join(", ") || "—";
+    const sic = ov?.sic ? `${ov.sic} — ${ov?.sic_description || ""}` : "—";
+    const fy = ov?.fiscal_year_end || "—";
+    const st = ov?.state_of_incorporation || "—";
+
+    companyBox.innerHTML = `
+      <div><span class="pill">${esc(ticker)}</span> <span class="pill">${esc(exch)}</span></div>
+      <div style="margin-top:10px;"><strong>${esc(name)}</strong></div>
+      <div class="kv">
+        <div>CIK</div><div><code>${esc(cik)}</code></div>
+        <div>SIC</div><div>${esc(sic)}</div>
+        <div>Fiscal year end</div><div>${esc(fy)}</div>
+        <div>Incorporation</div><div>${esc(st)}</div>
+      </div>
+    `;
+  }
+
+  function renderPrice(tile) {
+    const p = tile?.tile?.price || {};
+    if (!p || !p.close) {
+      priceBox.innerHTML = `<div class="muted">No price data available.</div>`;
+      return;
+    }
+    const chg = (p.change ?? 0);
+    const pct = (p.change_pct ?? 0) * 100;
+    const sign = chg > 0 ? "+" : "";
+    const cls = chg > 0 ? "ok" : (chg < 0 ? "err" : "muted");
+    priceBox.innerHTML = `
+      <div><strong>${esc(p.symbol || "")}</strong> <span class="pill">${esc(p.currency || "")}</span></div>
+      <div style="margin-top:10px; font-size:1.4rem;"><strong>${esc(p.close)}</strong></div>
+      <div class="${cls}" style="margin-top:6px;">
+        ${esc(sign + chg)} (${esc(pct.toFixed(2))}%)
+      </div>
+      <div class="muted" style="margin-top:6px;">As of: <code>${esc(p.as_of_date || "")}</code></div>
+    `;
+  }
+
+  function renderRecommendation(tile) {
+    const t = tile?.tile || {};
+    if (!t || !t.action) {
+      recBox.innerHTML = `<div class="muted">No recommendation available.</div>`;
+      return;
+    }
+    const action = t.action.toUpperCase();
+    const score = t.score_0_100 ?? "—";
+    const conf = t.confidence ?? "—";
+    const rationale = Array.isArray(t.rationale) ? t.rationale : [];
+
+    recBox.innerHTML = `
+      <div><span class="pill">${esc(action)}</span> <span class="pill">score ${esc(score)}/100</span> <span class="pill">confidence ${esc(conf)}</span></div>
+      <div style="margin-top:10px;">
+        <strong>Why:</strong>
+        <ul>${rationale.slice(0, 6).map(x => `<li>${esc(x)}</li>`).join("")}</ul>
+      </div>
+      <div class="muted" style="margin-top:10px;">${esc(t.disclaimer || "")}</div>
+    `;
+  }
+
+  function renderSentiment(tile) {
+    const t = tile?.tile || {};
+    const sum = t.summary || {};
+    if (!sum || typeof sum.headline_avg_score !== "number") {
+      sentBox.innerHTML = `<div class="muted">No sentiment data available.</div>`;
+      return;
+    }
+    sentBox.innerHTML = `
+      <div><span class="pill">${esc(sum.headline_sentiment || "—")}</span> <span class="pill">avg ${esc(sum.headline_avg_score.toFixed(3))}</span></div>
+      <div class="kv" style="margin-top:10px;">
+        <div>Headlines analyzed</div><div>${esc(sum.headlines_analyzed ?? "—")}</div>
+        <div>Positive</div><div>${esc(sum.headlines_positive ?? "—")}</div>
+        <div>Neutral</div><div>${esc(sum.headlines_neutral ?? "—")}</div>
+        <div>Negative</div><div>${esc(sum.headlines_negative ?? "—")}</div>
+      </div>
+      <div class="muted" style="margin-top:10px;">Method: <code>${esc(t.methodology?.type || "")}</code></div>
+    `;
+  }
+
+  function renderError(el, title, err) {
+    el.innerHTML = `<div class="err"><strong>${esc(title)}</strong>
+${esc(err?.message || err || "")}</div>`;
+  }
+
+  async function loadAll() {
+    // Build raw tile links
+    tileLinks.innerHTML = tiles.map(t => {
+      const url = `/api/analysis/${analysisId}/tile/${t}`;
+      return `<a href="${url}" target="_blank" rel="noopener noreferrer">${t}</a>`;
+    }).join("");
+
+    tileMeta.textContent = "Loading tiles…";
+
+    // Load key tiles used on this page
+    try {
+      const company = await fetchJson(`/api/analysis/${analysisId}/tile/company_info`);
+      renderCompany(company);
+      renderPrice(company);
+    } catch (e) {
+      renderError(companyBox, "company_info failed", e);
+      renderError(priceBox, "company_info price failed", e);
+    }
+
+    try {
+      const sent = await fetchJson(`/api/analysis/${analysisId}/tile/sentiment_analysis`);
+      renderSentiment(sent);
+    } catch (e) {
+      renderError(sentBox, "sentiment_analysis failed", e);
+    }
+
+    try {
+      const rec = await fetchJson(`/api/analysis/${analysisId}/tile/final_recommendation`);
+      renderRecommendation(rec);
+    } catch (e) {
+      renderError(recBox, "final_recommendation failed", e);
+    }
+
+    tileMeta.innerHTML = `<span class="ok">Loaded.</span> If data changes upstream, refresh to re-fetch.`;
+  }
+
+  document.getElementById("refreshBtn").onclick = loadAll;
+  loadAll();
+</script>
+</body>
+</html>

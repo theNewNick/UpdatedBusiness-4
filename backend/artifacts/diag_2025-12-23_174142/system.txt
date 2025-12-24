@@ -1,0 +1,24 @@
+## DATE
+Tue Dec 23 17:41:42 UTC 2025
+
+## UPTIME
+ 17:41:42 up 18:21,  1 user,  load average: 0.08, 0.02, 0.01
+
+## DISK
+Filesystem        Size  Used Avail Use% Mounted on
+devtmpfs          4.0M     0  4.0M   0% /dev
+tmpfs             459M     0  459M   0% /dev/shm
+tmpfs             184M  464K  183M   1% /run
+/dev/nvme0n1p1    8.0G  2.1G  5.9G  27% /
+tmpfs             459M   44K  459M   1% /tmp
+/dev/nvme0n1p128   10M  1.3M  8.7M  13% /boot/efi
+tmpfs              92M     0   92M   0% /run/user/1000
+
+## MEMORY
+               total        used        free      shared  buff/cache   available
+Mem:             916         378          75           0         463         388
+Swap:              0           0           0
+
+## PYTHON
+Python 3.9.25
+/home/ec2-user/alphaedge_v2/alphaedge_v2/backend/.venv/bin/python

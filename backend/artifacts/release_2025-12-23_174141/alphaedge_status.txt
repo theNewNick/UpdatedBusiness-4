@@ -1,0 +1,18 @@
+● alphaedge.service - AlphaEdge V2 (Gunicorn)
+     Loaded: loaded (/etc/systemd/system/alphaedge.service; enabled; preset: disabled)
+     Active: active (running) since Tue 2025-12-23 17:28:30 UTC; 13min ago
+   Main PID: 66477 (gunicorn)
+      Tasks: 3 (limit: 1067)
+     Memory: 105.4M
+        CPU: 2.324s
+     CGroup: /system.slice/alphaedge.service
+             ├─66477 /home/ec2-user/alphaedge_v2/alphaedge_v2/backend/.venv/bin/python3 /home/ec2-user/alphaedge_v2/alphaedge_v2/backend/.venv/bin/gunicorn -w 2 -b 127.0.0.1:8000 wsgi:app
+             ├─66484 /home/ec2-user/alphaedge_v2/alphaedge_v2/backend/.venv/bin/python3 /home/ec2-user/alphaedge_v2/alphaedge_v2/backend/.venv/bin/gunicorn -w 2 -b 127.0.0.1:8000 wsgi:app
+             └─66485 /home/ec2-user/alphaedge_v2/alphaedge_v2/backend/.venv/bin/python3 /home/ec2-user/alphaedge_v2/alphaedge_v2/backend/.venv/bin/gunicorn -w 2 -b 127.0.0.1:8000 wsgi:app
+
+Dec 23 17:28:30 ip-172-31-37-226.us-east-2.compute.internal systemd[1]: Started alphaedge.service - AlphaEdge V2 (Gunicorn).
+Dec 23 17:28:30 ip-172-31-37-226.us-east-2.compute.internal gunicorn[66477]: [2025-12-23 17:28:30 +0000] [66477] [INFO] Starting gunicorn 23.0.0
+Dec 23 17:28:30 ip-172-31-37-226.us-east-2.compute.internal gunicorn[66477]: [2025-12-23 17:28:30 +0000] [66477] [INFO] Listening at: http://127.0.0.1:8000 (66477)
+Dec 23 17:28:30 ip-172-31-37-226.us-east-2.compute.internal gunicorn[66477]: [2025-12-23 17:28:30 +0000] [66477] [INFO] Using worker: sync
+Dec 23 17:28:30 ip-172-31-37-226.us-east-2.compute.internal gunicorn[66484]: [2025-12-23 17:28:30 +0000] [66484] [INFO] Booting worker with pid: 66484
+Dec 23 17:28:30 ip-172-31-37-226.us-east-2.compute.internal gunicorn[66485]: [2025-12-23 17:28:30 +0000] [66485] [INFO] Booting worker with pid: 66485
